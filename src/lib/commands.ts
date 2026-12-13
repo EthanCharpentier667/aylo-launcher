@@ -9,3 +9,8 @@ export interface Pong {
 export function ping(): Promise<Pong> {
   return call<Pong>("ping");
 }
+
+/** Asks for a folder with the system's picker. Resolves with `null` when the user cancels. */
+export function pickFolder(title: string, start?: string): Promise<string | null> {
+  return call<string | null>("pick_folder", { title, start: start ?? null });
+}

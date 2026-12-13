@@ -1,6 +1,10 @@
 //! Commands about the launcher itself.
 
+use std::path::PathBuf;
+
 use serde::Serialize;
+use tauri::{AppHandle, Runtime};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::AppError;
 
@@ -21,6 +25,37 @@ pub fn ping() -> Result<Pong, AppError> {
     Ok(Pong {
         version: env!("CARGO_PKG_VERSION").to_owned(),
     })
+}
+
+/// Asks the user for a folder with the system's picker, opened from Rust so the webview needs no dialog permission
+/// (D3). `None` when the user cancels.
+///
+/// # Errors
+///
+/// `internal` when the picker cannot answer.
+#[tauri::command]
+pub async fn pick_folder<R: Runtime>(
+    app: AppHandle<R>,
+    title: String,
+    start: Option<PathBuf>,
+) -> Result<Option<PathBuf>, AppError> {
+    let (sender, receiver) = tokio::sync::oneshot::channel();
+    let mut dialog = app.dialog().file().set_title(title);
+    if let Some(start) = start.filter(|dir| dir.is_dir()) {
+        dialog = dialog.set_directory(start);
+    }
+    dialog.pick_folder(move |folder| {
+        let _ = sender.send(folder);
+    });
+    let folder = receiver
+        .await
+        .map_err(|_| AppError::Internal("The folder picker closed without an answer.".into()))?;
+    folder
+        .map(|path| {
+            path.into_path()
+                .map_err(|e| AppError::Internal(format!("The chosen folder cannot be used: {e}.")))
+        })
+        .transpose()
 }
 
 #[cfg(test)]

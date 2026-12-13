@@ -33,6 +33,7 @@ pub fn run() {
     tauri::Builder::default()
         // Restores the window's size, position and maximised state, and saves them on close.
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let paths = AppPaths::resolve(app.handle())?;
             app.manage(logging::init(&paths.logs_dir())?);
@@ -88,6 +89,7 @@ pub fn run() {
             commands::launch::running_processes,
             commands::launch::reveal_in_folder,
             commands::launch::open_manual,
+            commands::app::pick_folder,
         ])
         .run(tauri::generate_context!())
         .expect("the AYLO Launcher failed to start");

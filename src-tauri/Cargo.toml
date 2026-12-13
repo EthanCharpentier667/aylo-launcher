@@ -32,6 +32,7 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2-zli
 sha2 = "0.11"
 fs4 = "1"
 futures-util = { version = "0.3", default-features = false }
+tauri-plugin-dialog = "2"
 
 [lints.rust]
 unsafe_code = "deny"
