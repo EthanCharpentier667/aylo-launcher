@@ -1,7 +1,14 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { describe, expect, it, vi } from "vitest";
 import { CommandError } from "./ipc";
-import { addProject, listProjects, relocateProject, setProjectPinned } from "./projects";
+import {
+  addProject,
+  checkProjectName,
+  createProject,
+  listProjects,
+  relocateProject,
+  setProjectPinned,
+} from "./projects";
 
 describe("projects", () => {
   it("lists the projects with their status", async () => {
@@ -33,9 +40,17 @@ describe("projects", () => {
     await addProject("/games/a");
     await relocateProject("a", "/games/b");
     await setProjectPinned("a", true);
+    const request = { template: "game", name: "My Game", location: "/games", version: "0.1.0" };
+    await createProject(request);
+    await checkProjectName("My Game", "/games");
     expect(seen).toHaveBeenCalledWith("add_project", { path: "/games/a" });
     expect(seen).toHaveBeenCalledWith("relocate_project", { id: "a", path: "/games/b" });
     expect(seen).toHaveBeenCalledWith("set_project_pinned", { id: "a", pinned: true });
+    expect(seen).toHaveBeenCalledWith("create_project", { request });
+    expect(seen).toHaveBeenCalledWith("check_project_name", {
+      name: "My Game",
+      location: "/games",
+    });
   });
 
   it("rejects a folder that is not a game with its message", async () => {

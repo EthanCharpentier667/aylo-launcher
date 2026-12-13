@@ -914,9 +914,21 @@ pub(crate) mod tests {
 
         let listed = list_installed(&setup.plan.engines);
         assert_eq!(listed.iter().map(|e| e.version.as_str()).collect::<Vec<_>>(), [VERSION]);
+        assert_eq!(
+            installed_dir(&setup.plan.engines, VERSION).unwrap(),
+            engine_dir(&setup.plan.engines, VERSION)
+        );
 
         uninstall(&setup.plan.engines, VERSION).unwrap();
         assert_eq!(list_installed(&setup.plan.engines), []);
+        assert_eq!(
+            installed_dir(&setup.plan.engines, VERSION).unwrap_err().kind(),
+            "not_found"
+        );
+        assert_eq!(
+            installed_dir(&setup.plan.engines, "latest").unwrap_err().kind(),
+            "invalid_input"
+        );
         assert_eq!(uninstall(&setup.plan.engines, VERSION).unwrap_err().kind(), "not_found");
         assert_eq!(
             uninstall(&setup.plan.engines, "../x").unwrap_err().kind(),

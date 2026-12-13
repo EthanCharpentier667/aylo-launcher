@@ -248,3 +248,185 @@ fn copy_link(source: &Path, dest: &Path) -> Result<(), AppError> {
     fs::copy(source, dest)?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An install folder with the two known templates and an unknown one.
+    fn install(root: &Path) -> PathBuf {
+        let install = root.join("engine");
+        let templates = install.join(TEMPLATES_DIR);
+        for id in ["star_catcher", "game", "zz-extra_demo"] {
+            let dir = templates.join(id);
+            fs::create_dir_all(dir.join("scripts")).unwrap();
+            fs::write(dir.join("project.luau"), format!("-- {id}\n")).unwrap();
+            fs::write(dir.join("scripts").join("main.luau"), "print(1)\n").unwrap();
+        }
+        fs::create_dir_all(templates.join(".hidden")).unwrap();
+        fs::write(templates.join("README.md"), "not a template").unwrap();
+        install
+    }
+
+    #[test]
+    fn lists_known_templates_first_then_the_others() {
+        let dir = tempfile::tempdir().unwrap();
+        let templates = list_templates(&install(dir.path())).unwrap();
+
+        let ids: Vec<&str> = templates.iter().map(|t| t.id.as_str()).collect();
+        assert_eq!(ids, ["game", "star_catcher", "zz-extra_demo"]);
+        assert_eq!(templates[0].name, "Empty game");
+        assert_eq!(templates[1].name, "Star Catcher");
+        assert_eq!(templates[2].name, "Zz extra demo");
+        assert_eq!(templates[2].description, "");
+    }
+
+    #[test]
+    fn an_install_without_templates_is_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(list_templates(dir.path()).unwrap_err().kind(), "not_found");
+        let install = install(dir.path());
+        assert_eq!(template_dir(&install, "missing").unwrap_err().kind(), "not_found");
+        assert_eq!(template_dir(&install, "../engine").unwrap_err().kind(), "not_found");
+    }
+
+    #[test]
+    fn creates_a_whole_copy_of_the_template() {
+        let dir = tempfile::tempdir().unwrap();
+        let install = install(dir.path());
+        let location = dir.path().join("AYLO Projects");
+
+        let created = create(
+            &template_dir(&install, "star_catcher").unwrap(),
+            &location,
+            "  My Game ",
+        )
+        .unwrap();
+
+        assert_eq!(created, location.join("My Game"));
+        assert_eq!(
+            fs::read_to_string(created.join("project.luau")).unwrap(),
+            "-- star_catcher\n"
+        );
+        assert_eq!(
+            fs::read_to_string(created.join("scripts").join("main.luau")).unwrap(),
+            "print(1)\n"
+        );
+        let names: Vec<_> = fs::read_dir(&location)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names, ["My Game"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn keeps_permissions_and_links() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let install = install(dir.path());
+        let template = template_dir(&install, "game").unwrap();
+        let tool = template.join("run.sh");
+        fs::write(&tool, "#!/bin/sh\n").unwrap();
+        fs::set_permissions(&tool, fs::Permissions::from_mode(0o755)).unwrap();
+        std::os::unix::fs::symlink("run.sh", template.join("start")).unwrap();
+
+        let created = create(&template, dir.path(), "game").unwrap();
+
+        assert_eq!(
+            fs::metadata(created.join("run.sh")).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+        assert_eq!(fs::read_link(created.join("start")).unwrap(), Path::new("run.sh"));
+    }
+
+    #[test]
+    fn refuses_an_existing_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let install = install(dir.path());
+        let template = template_dir(&install, "game").unwrap();
+        fs::create_dir(dir.path().join("Taken")).unwrap();
+
+        let error = create(&template, dir.path(), "Taken").unwrap_err();
+
+        assert_eq!(error.kind(), "conflict");
+        assert_eq!(fs::read_dir(dir.path().join("Taken")).unwrap().count(), 0);
+        assert_eq!(target(dir.path(), "Taken").unwrap_err().kind(), "conflict");
+        assert_eq!(target(dir.path(), "Free").unwrap(), dir.path().join("Free"));
+    }
+
+    #[test]
+    fn validates_names() {
+        for bad in [
+            "",
+            "   ",
+            "a/b",
+            "a\\b",
+            "a:b",
+            "what?",
+            "<x>",
+            "tab\there",
+            ".hidden",
+            "end.",
+            "..",
+            "CON",
+            "nul.txt",
+            "com1",
+            "LPT9",
+        ] {
+            assert_eq!(check_name(bad).unwrap_err().kind(), "invalid_input", "{bad:?}");
+        }
+        assert_eq!(check_name(&"x".repeat(101)).unwrap_err().kind(), "invalid_input");
+        for good in ["My Game", "space-shooter_2", "Café 2", "console", "COM10", "v1.2 demo"] {
+            assert_eq!(check_name(good).unwrap(), good);
+        }
+    }
+
+    #[test]
+    fn refuses_a_template_that_is_not_a_game() {
+        let dir = tempfile::tempdir().unwrap();
+        let template = dir.path().join("broken");
+        fs::create_dir(&template).unwrap();
+        assert_eq!(
+            create(&template, dir.path(), "x").unwrap_err().kind(),
+            "invalid_package"
+        );
+        assert!(!dir.path().join("x").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_copy_leaves_nothing() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let install = install(dir.path());
+        let template = template_dir(&install, "game").unwrap();
+        let secret = template.join("scripts").join("secret.luau");
+        fs::write(&secret, "x").unwrap();
+        fs::set_permissions(&secret, fs::Permissions::from_mode(0o000)).unwrap();
+        if fs::read(&secret).is_ok() {
+            return; // Running as root: permissions are not enforced.
+        }
+        let location = dir.path().join("out");
+
+        let error = create(&template, &location, "game").unwrap_err();
+
+        assert_eq!(error.kind(), "io");
+        assert_eq!(fs::read_dir(&location).unwrap().count(), 0);
+        fs::set_permissions(&secret, fs::Permissions::from_mode(0o644)).unwrap();
+    }
+
+    #[test]
+    fn refuses_a_location_it_cannot_use() {
+        let dir = tempfile::tempdir().unwrap();
+        let install = install(dir.path());
+        let template = template_dir(&install, "game").unwrap();
+        let file = dir.path().join("file");
+        fs::write(&file, "").unwrap();
+        assert_eq!(create(&template, &file, "x").unwrap_err().kind(), "invalid_input");
+        assert_eq!(
+            create(&template, Path::new("relative"), "x").unwrap_err().kind(),
+            "invalid_input"
+        );
+    }
+}
