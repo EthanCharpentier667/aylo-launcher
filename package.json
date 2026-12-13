@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/licenses.mjs && tsc -b && vite build",
+    "licenses": "node scripts/licenses.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
     "lint": "eslint .",

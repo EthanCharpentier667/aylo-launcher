@@ -3,6 +3,8 @@ node_modules/
 dist/
 src-tauri/target/
 src-tauri/gen/
+# Made by scripts/licenses.mjs before each build
+public/licenses.json
 
 # Local and secret files
 .env
