@@ -100,6 +100,11 @@ A screen uses these, never raw colours, sizes or radii.
   takes the folder's name and the default engine; adding a folder already listed shows the existing project. Pinned
   projects come first. A folder without `project.luau` is refused with that reason. *Locate…* accepts only a game
   folder that is not already in the list. A list that cannot be read is moved aside and the launcher starts empty.
+- *Open* and *Run game* start the engine's editor or runtime detached: closing the launcher leaves them running. Each
+  run writes its output to `<logs>/<project>-<editor|game|server>-<time>.log`, the last 20 kept per project. A run
+  that fails within its first 5 seconds is a failed start: the card shows an error with the last 40 lines of its log
+  and *Open the log*. The project's last opened time is updated on each start. A version whose editor or game runs
+  cannot be uninstalled.
 
 ### New project (dialog)
 
