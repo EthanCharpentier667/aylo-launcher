@@ -88,14 +88,22 @@ A screen uses these, never raw colours, sizes or radii.
 
 - A grid of project cards (cover, name, engine version, last opened), or a compact list. The choice is remembered.
   Sorted by last opened, or by name.
-- A card's primary action is **Open** (double-click or Enter), which starts the editor with the project's engine. Its
-  `⋯` menu: *Run game*, *Show in folder*, *Change engine version*, *Remove from list*.
+- A card's main action is **Open** (its button, or a double-click on the card), which starts the editor with the
+  project's engine. Its `⋯` menu: *Run game*, *Run server*, *Show in folder*, *Change engine version*, *Pin to the
+  top*, *Remove from list*. *Remove from list* asks nothing, since nothing is lost: a toast says the files stay where
+  they are.
 - States:
   - **Missing engine**: a warning badge and *Install 0.1.0* in place of *Open*.
   - **Missing folder**: the card is greyed and offers *Locate…* or *Remove from list*.
   - **Empty list**: two large actions, *Create a project* and *Add an existing folder*. Dropping a folder on the window
     adds it.
-- Search filters by name and path as you type (Cmd/Ctrl+F).
+- Search filters by name and path as you type (Cmd/Ctrl+F); Esc clears it.
+- *Add folder* opens the system's folder picker, which the Rust side opens (the webview has no dialog permission).
+  The grid or list choice and the sort are saved in the settings. Only the Open of a card is a secondary button: with
+  many cards, gold everywhere would hide the one primary action of other screens.
+- A missing engine offers *Install x.y.z* when the list has that version, otherwise *Choose a version*.
+- A failed start opens a dialog wherever you are: what stopped and its exit code, the end of its log, *Copy details*
+  and *Show the log*.
 - The list lives in the launcher's data (`projects.json`), never in the game folders. A project added from a folder
   takes the folder's name and the default engine; adding a folder already listed shows the existing project. Pinned
   projects come first. A folder without `project.luau` is refused with that reason. *Locate…* accepts only a game
