@@ -2,7 +2,18 @@ import { invoke, type InvokeArgs } from "@tauri-apps/api/core";
 
 /** The stable kinds of `AppError`; keep in step with `src-tauri/src/error.rs`. */
 export type AppErrorKind =
-  "io" | "invalid_input" | "offline" | "rate_limited" | "http" | "internal";
+  | "io"
+  | "invalid_input"
+  | "offline"
+  | "rate_limited"
+  | "http"
+  | "cancelled"
+  | "checksum"
+  | "invalid_package"
+  | "no_space"
+  | "conflict"
+  | "not_found"
+  | "internal";
 
 /** An error as every command returns it: `{ kind, message }`. */
 export interface AppError {

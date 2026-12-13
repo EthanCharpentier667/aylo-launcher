@@ -22,6 +22,25 @@ pub enum AppError {
     /// A server answered something the launcher cannot use.
     #[error("{0}")]
     Http(String),
+    /// The user cancelled the operation; nothing is left behind.
+    #[error("Cancelled.")]
+    Cancelled,
+    /// A download does not match its published checksum.
+    #[error("{0}")]
+    Checksum(String),
+    /// An engine package is not what the contract describes: a path leaving its folder, a wrong manifest, a
+    /// missing file.
+    #[error("{0}")]
+    InvalidPackage(String),
+    /// Not enough free disk space: the message says how much is needed and where.
+    #[error("{0}")]
+    NoSpace(String),
+    /// The operation clashes with another one or with the current state: already installed, in use, running.
+    #[error("{0}")]
+    Conflict(String),
+    /// What was asked for does not exist.
+    #[error("{0}")]
+    NotFound(String),
     /// A bug or an unexpected state: the message says what happened.
     #[error("{0}")]
     Internal(String),
@@ -37,6 +56,12 @@ impl AppError {
             Self::Offline(_) => "offline",
             Self::RateLimited(_) => "rate_limited",
             Self::Http(_) => "http",
+            Self::Cancelled => "cancelled",
+            Self::Checksum(_) => "checksum",
+            Self::InvalidPackage(_) => "invalid_package",
+            Self::NoSpace(_) => "no_space",
+            Self::Conflict(_) => "conflict",
+            Self::NotFound(_) => "not_found",
             Self::Internal(_) => "internal",
         }
     }
