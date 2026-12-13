@@ -2,3 +2,4 @@
 //! `manifest.json`, then rename into `<engines>/<version>/` (D7). A failed or cancelled install leaves nothing.
 
 pub mod checksums;
+pub mod download;
