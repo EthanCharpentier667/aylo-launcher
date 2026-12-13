@@ -18,8 +18,11 @@ export function secondsLeft(remaining: number, bytesPerSecond: number): number |
   return Math.max(0, Math.ceil(remaining / bytesPerSecond));
 }
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+/** The UI is in English in v1 (D10): dates and times follow it, not the system language. */
+const LOCALE = "en";
+
+const dateFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium" });
+const timeFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "short" });
 
 /** A day: `13 Dec 2026`. */
 export function formatDate(value: string | number): string {
@@ -29,4 +32,27 @@ export function formatDate(value: string | number): string {
 /** A moment: `13 Dec 2026, 22:01`. */
 export function formatDateTime(value: string | number): string {
   return timeFormat.format(new Date(value));
+}
+
+const relativeFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
+const STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["second", 60],
+  ["minute", 60],
+  ["hour", 24],
+  ["day", 7],
+  ["week", 4.35],
+  ["month", 12],
+  ["year", Number.POSITIVE_INFINITY],
+];
+
+/** A moment relative to `now`: `5 minutes ago`, `yesterday`, `last month`. */
+export function formatRelative(at: number, now = Date.now()): string {
+  let value = (at - now) / 1000;
+  for (const [unit, size] of STEPS) {
+    if (Math.abs(value) < size) {
+      return relativeFormat.format(Math.round(value), unit);
+    }
+    value /= size;
+  }
+  return relativeFormat.format(Math.round(value), "year");
 }
