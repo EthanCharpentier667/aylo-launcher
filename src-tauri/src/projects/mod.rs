@@ -3,6 +3,8 @@
 //! The list lives in the launcher's data (`projects.json`), never in a game folder (D8). A game folder is any folder
 //! with a `project.luau`; that file is never parsed (the engine contract).
 
+pub mod template;
+
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
