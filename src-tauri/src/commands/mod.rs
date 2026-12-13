@@ -3,4 +3,5 @@
 
 pub mod app;
 pub mod catalog;
+pub mod install;
 pub mod settings;

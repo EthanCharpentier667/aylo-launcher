@@ -16,6 +16,8 @@ pub use error::AppError;
 use tauri::Manager;
 
 use crate::catalog::CatalogService;
+use crate::install::InstallManager;
+use crate::launch::RunningEngines;
 use crate::settings::paths::AppPaths;
 use crate::settings::{Loaded, SettingsStore};
 
@@ -45,6 +47,10 @@ pub fn run() {
             }
             app.manage(SettingsStore::new(paths.settings_file(), loaded.settings().clone()));
             app.manage(CatalogService::new(&paths.cache_dir())?);
+            let engines = paths.effective(loaded.settings()).engines_dir;
+            install::clean_leftovers(&engines, &paths.cache_dir().join("downloads"));
+            app.manage(InstallManager::default());
+            app.manage(RunningEngines::default());
             app.manage(paths);
             Ok(())
         })
@@ -54,6 +60,12 @@ pub fn run() {
             commands::settings::update_settings,
             commands::settings::get_app_paths,
             commands::catalog::get_catalog,
+            commands::install::install_engine,
+            commands::install::cancel_install,
+            commands::install::running_installs,
+            commands::install::list_installed,
+            commands::install::uninstall_engine,
+            commands::install::set_default_engine,
         ])
         .run(tauri::generate_context!())
         .expect("the AYLO Launcher failed to start");
