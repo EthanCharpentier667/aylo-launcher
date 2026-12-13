@@ -96,6 +96,10 @@ A screen uses these, never raw colours, sizes or radii.
   - **Empty list**: two large actions, *Create a project* and *Add an existing folder*. Dropping a folder on the window
     adds it.
 - Search filters by name and path as you type (Cmd/Ctrl+F).
+- The list lives in the launcher's data (`projects.json`), never in the game folders. A project added from a folder
+  takes the folder's name and the default engine; adding a folder already listed shows the existing project. Pinned
+  projects come first. A folder without `project.luau` is refused with that reason. *Locate…* accepts only a game
+  folder that is not already in the list. A list that cannot be read is moved aside and the launcher starts empty.
 
 ### New project (dialog)
 
