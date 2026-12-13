@@ -35,19 +35,19 @@ export function App() {
   }, []);
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-white p-8 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-      <h1 className="text-4xl font-semibold tracking-tight">{t("app.name")}</h1>
-      <p className="text-zinc-600 dark:text-zinc-400">{t("placeholder.tagline")}</p>
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-bg p-8 text-text">
+      <h1 className="text-2xl font-semibold tracking-tight">{t("app.name")}</h1>
+      <p className="text-muted">{t("placeholder.tagline")}</p>
       <section aria-labelledby="backend-heading" className="text-sm">
         <h2 id="backend-heading" className="sr-only">
           {t("placeholder.backend")}
         </h2>
-        <p role="status" className="text-zinc-700 dark:text-zinc-300">
+        <p role="status" className="text-muted">
           {state.status === "loading" && t("placeholder.pinging")}
           {state.status === "ready" && t("placeholder.pong", { version: state.pong.version })}
         </p>
         {state.status === "error" && (
-          <p role="alert" className="text-red-700 dark:text-red-400">
+          <p role="alert" className="text-danger">
             {t("placeholder.error", { message: state.error.message })}
           </p>
         )}
