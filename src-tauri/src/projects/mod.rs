@@ -251,6 +251,18 @@ impl ProjectStore {
         Ok(project)
     }
 
+    /// Forgets every project. Their folders and files are never touched.
+    ///
+    /// # Errors
+    ///
+    /// [`AppError::Io`] when the list cannot be saved.
+    pub fn clear(&self) -> Result<(), AppError> {
+        let mut projects = self.projects.lock().map_err(|_| poisoned())?;
+        save(&self.path, &[])?;
+        projects.clear();
+        Ok(())
+    }
+
     /// Forgets a project. Its folder and files are never touched.
     ///
     /// # Errors
