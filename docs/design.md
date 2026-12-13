@@ -35,6 +35,26 @@ to manage software. Every screen answers "what do I do next?" within a second.
   initials) gives every game an identity at a glance. Everything around it stays quiet.
 - Contrast meets WCAG AA. Icons come from Lucide, at one stroke width.
 
+### Design system
+
+The tokens are CSS variables in `src/styles.css`, mapped into Tailwind; the components are in `src/components/ui/`.
+A screen uses these, never raw colours, sizes or radii.
+
+- **Accent: star gold** (`#f2b63c` in dark, `#e3a223` in light), with dark text on it. It echoes the Quickstart game,
+  Star Catcher, and stays rare: primary buttons, selection, progress, focus.
+- **Neutrals**: a cool graphite scale (`bg`, `surface`, `raised`, `hover`, `border`, `border-strong`) and three text
+  levels (`text`, `muted`, `faint`). Control outlines use `border-strong`, which keeps 3:1 against their surface.
+- **Status**: `success`, `warning`, `danger`, each with a `-soft` background for badges and banners.
+- **Type**: Inter and JetBrains Mono, bundled with the app (no network). Sizes `xs` 12, `sm` 14 (body), `lg` 18,
+  `2xl` 28.
+- **Shape and motion**: radii `control` 8 px and `card` 12 px; durations 150 and 200 ms, ease-out; everything stops
+  under "reduce motion".
+- **Theme**: dark by default; *Light* and *System* can be chosen. The choice is applied before the first paint
+  (`public/theme-init.js`), so the window never flashes, and switching does not animate.
+- **Project cover**: a gradient of two related hues seeded by the name (case-insensitive), with up to two initials in
+  white. Its lightness keeps the initials at 3:1 or more on every hue. A missing folder shows it in greyscale.
+- **Gallery**: in a development build, open `#gallery` (or `#gallery/light`) to see every component in its states.
+
 ## Layout
 
 ```
