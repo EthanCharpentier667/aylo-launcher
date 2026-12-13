@@ -123,7 +123,15 @@ A screen uses these, never raw colours, sizes or radii.
 3. **Engine version**: the default install. If none is installed, the dialog offers to install the latest one first.
 4. **Create**, with *Open in the editor* ticked by default.
 
-Cmd/Ctrl+N opens it from anywhere. Esc closes it without creating anything.
+Cmd/Ctrl+N opens it from anywhere, as do *New project* in the header of Projects and *Create a project* in its empty
+state. The focus starts in Name, so the quickest path is Cmd/Ctrl+N, a name, Enter. Esc closes it without creating
+anything, except while the copy runs.
+
+Errors land next to what caused them: a bad or taken name under Name, a location that cannot be written under
+Location, a version that is not installed under Engine version, anything else in a banner at the top of the form. With
+no engine installed, *Install <latest>* runs the install in the dialog with its progress, then picks that version;
+Create stays disabled until then. On success the dialog closes, a toast says *<name> created*, Projects shows the new
+card, and the editor starts if *Open in the editor* is ticked.
 
 The templates come from the chosen engine version: the two above first, with their names, then any other the engine
 ships, named after its folder. The name becomes the folder name, so it must work on every system: none of
