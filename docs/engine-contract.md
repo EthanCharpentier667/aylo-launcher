@@ -20,6 +20,9 @@ Checked against engine `0.1.0-alpha.1` (December 2026). The engine documents its
   with the version `<base>-nightly.<commit>`, for example `0.1.0-alpha.1-nightly.1681c64`. The tag stays the same
   while its content changes, so identify a nightly by the version in its asset name, not by the tag.
 
+The launcher's tests read recorded answers of this API in `src-tauri/tests/fixtures/` (`releases-nightly.json` is
+the real answer of December 2026); update them when the shape changes.
+
 ## Assets of a release
 
 | Asset | What it is |

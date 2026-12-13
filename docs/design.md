@@ -118,6 +118,10 @@ Cmd/Ctrl+N opens it from anywhere. Esc closes it without creating anything.
 - **An install in progress** is shown in place: a progress bar, then *Verifying…* and *Installing…*, with the speed,
   the time left and *Cancel*. On failure it shows the reason (network, disk full, checksum mismatch) and *Retry*.
 - **Offline**: a banner says the list is from the cache and when it was fetched, with *Retry*.
+- **The list** is GitHub's, saved for 10 minutes; *Refresh* asks again. If GitHub limits the launcher, the banner says
+  when to try again. Without any saved list, the screen shows the error in place of the list, with *Retry*.
+- **Channels**: Stable always; Preview while the engine has no stable release, then when enabled in the settings;
+  Nightly when enabled. A version without a `SHA256SUMS` file is shown unavailable: its download could not be checked.
 
 ### Learn
 
