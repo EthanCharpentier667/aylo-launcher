@@ -14,7 +14,7 @@ const defaults: Settings = {
   enginesDir: null,
   channels: { preview: false, nightly: false },
   lastScreen: "projects",
-  firstRunDone: false,
+  firstRunDone: true,
   defaultEngine: null,
   projectsView: "grid",
   projectsSort: "recent",
