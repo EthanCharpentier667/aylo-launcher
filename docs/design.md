@@ -137,6 +137,8 @@ characters. The copy is made in a hidden folder and renamed into place: a failed
   may install side by side.
 - **Default**: the first version installed becomes the default; *Uninstall* of the default clears it. A version whose
   editor or game is running, or that is installing, cannot be uninstalled until it stops.
+- **Nothing to install**: when every version of the enabled channels is installed and Nightly is off, the list says
+  so and offers *Show nightly versions*, which turns the Nightly channel on.
 - **Offline**: a banner says the list is from the cache and when it was fetched, with *Retry*.
 - **The list** is GitHub's, saved for 10 minutes; *Refresh* asks again. If GitHub limits the launcher, the banner says
   when to try again. Without any saved list, the screen shows the error in place of the list, with *Retry*.
