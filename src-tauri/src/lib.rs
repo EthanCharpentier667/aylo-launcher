@@ -13,6 +13,11 @@ pub mod settings;
 
 pub use error::AppError;
 
+use tauri::Manager;
+
+use crate::settings::paths::AppPaths;
+use crate::settings::{Loaded, SettingsStore};
+
 /// Builds and runs the app: plugins, state and the list of commands.
 ///
 /// # Panics
@@ -22,7 +27,29 @@ pub use error::AppError;
 pub fn run() {
     #[allow(clippy::expect_used)]
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![commands::app::ping])
+        .setup(|app| {
+            let paths = AppPaths::resolve(app.handle())?;
+            app.manage(logging::init(&paths.logs_dir())?);
+            tracing::info!(version = env!("CARGO_PKG_VERSION"), "the launcher starts");
+
+            let loaded = settings::load(&paths.settings_file())?;
+            if let Loaded::Recovered { moved_to, reason, .. } = &loaded {
+                tracing::warn!(
+                    ?moved_to,
+                    reason,
+                    "the settings were unreadable and were reset to the defaults"
+                );
+            }
+            app.manage(SettingsStore::new(paths.settings_file(), loaded.settings().clone()));
+            app.manage(paths);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::app::ping,
+            commands::settings::get_settings,
+            commands::settings::update_settings,
+            commands::settings::get_app_paths,
+        ])
         .run(tauri::generate_context!())
         .expect("the AYLO Launcher failed to start");
 }
