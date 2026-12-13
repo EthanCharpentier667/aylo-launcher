@@ -17,6 +17,8 @@ const settings: Settings = {
   lastScreen: "installs",
   firstRunDone: true,
   defaultEngine: "0.1.0",
+  projectsView: "grid",
+  projectsSort: "recent",
 };
 
 function release(version: string, available = true): EngineRelease {

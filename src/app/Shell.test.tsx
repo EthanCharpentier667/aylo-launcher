@@ -16,6 +16,8 @@ const defaults: Settings = {
   lastScreen: "projects",
   firstRunDone: false,
   defaultEngine: null,
+  projectsView: "grid",
+  projectsSort: "recent",
 };
 
 function backend(settings: Partial<Settings> = {}, failSettings = false) {
@@ -26,6 +28,7 @@ function backend(settings: Partial<Settings> = {}, failSettings = false) {
       if (command === "ping") return { version: "0.1.0" };
       if (command === "running_installs") return [];
       if (command === "list_installed") return [];
+      if (command === "list_projects" || command === "running_processes") return [];
       if (command === "get_catalog") {
         return {
           releases: [],

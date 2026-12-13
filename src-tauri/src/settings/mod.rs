@@ -37,6 +37,24 @@ pub enum Screen {
     Settings,
 }
 
+/// How the projects are shown.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ProjectsView {
+    #[default]
+    Grid,
+    List,
+}
+
+/// How the projects are sorted: the most recently opened first, or by name.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ProjectsSort {
+    #[default]
+    Recent,
+    Name,
+}
+
 /// The engine channels shown besides Stable (D6). While the engine has no stable release, the catalog shows Preview
 /// whatever this says.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -61,6 +79,8 @@ pub struct Settings {
     pub first_run_done: bool,
     /// The engine version new projects use; `None` until one is installed and chosen.
     pub default_engine: Option<String>,
+    pub projects_view: ProjectsView,
+    pub projects_sort: ProjectsSort,
 }
 
 impl Default for Settings {
@@ -74,6 +94,8 @@ impl Default for Settings {
             last_screen: Screen::Projects,
             first_run_done: false,
             default_engine: None,
+            projects_view: ProjectsView::Grid,
+            projects_sort: ProjectsSort::Recent,
         }
     }
 }
@@ -90,6 +112,8 @@ pub struct SettingsPatch {
     pub channels: Option<Channels>,
     pub last_screen: Option<Screen>,
     pub first_run_done: Option<bool>,
+    pub projects_view: Option<ProjectsView>,
+    pub projects_sort: Option<ProjectsSort>,
 }
 
 /// Tells a field set to `null` (`Some(None)`) from a missing one (`None`).
@@ -136,6 +160,12 @@ impl Settings {
         }
         if let Some(done) = patch.first_run_done {
             next.first_run_done = done;
+        }
+        if let Some(view) = patch.projects_view {
+            next.projects_view = view;
+        }
+        if let Some(sort) = patch.projects_sort {
+            next.projects_sort = sort;
         }
         Ok(next)
     }

@@ -22,7 +22,13 @@ export interface Settings {
   firstRunDone: boolean;
   /** The engine version new projects use. */
   defaultEngine: string | null;
+  projectsView: ProjectsView;
+  projectsSort: ProjectsSort;
 }
+
+export type ProjectsView = "grid" | "list";
+/** `recent`: the most recently opened first. */
+export type ProjectsSort = "recent" | "name";
 
 /** Only the fields given change; a folder set to `null` goes back to its default. */
 export type SettingsPatch = Partial<Omit<Settings, "version" | "defaultEngine">>;

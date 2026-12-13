@@ -12,6 +12,8 @@ const defaults: Settings = {
   lastScreen: "projects",
   firstRunDone: false,
   defaultEngine: null,
+  projectsView: "grid",
+  projectsSort: "recent",
 };
 
 describe("settings", () => {
