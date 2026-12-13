@@ -26,6 +26,7 @@ import { EnginesFolderDialog } from "./EnginesFolderDialog";
 import { LicensesDialog } from "./LicensesDialog";
 import { LINKS } from "./links";
 import { Row, Section } from "./rows";
+import { UpdatesSection } from "./UpdatesSection";
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -268,6 +269,11 @@ export function SettingsPage() {
             )}
           </div>
         </Section>
+
+        <UpdatesSection
+          installOnQuit={settings.installUpdatesOnQuit}
+          onInstallOnQuitChange={(on) => update({ installUpdatesOnQuit: on })}
+        />
 
         <Section title={t("settings.advanced")}>
           <Row
