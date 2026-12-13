@@ -187,6 +187,21 @@ A three-step welcome, shown once and skippable:
 2. Install the latest engine, in one click. The download continues in the background.
 3. Create a first project (the Star Catcher template is preselected) or add an existing one.
 
+It fills the window, without the sidebar, with the step (*Step 2 of 3*) and *Skip* at the top; the screen shortcuts
+are off while it shows, Cmd/Ctrl+N still works. Each step moves the focus to its title. It shows on start while the
+settings say the first run is not done; *Skip*, *Create a project* and adding a folder mark it done. *Show the welcome
+again* in Settings opens it again.
+
+- **Engine step**: with an engine installed it says which one is ready and offers *Continue*. Otherwise it names the
+  latest version and its size with *Install <version>*, which starts the install and moves on at once, and *Not now*.
+  Offline, it says an engine needs the internet, with *Retry*, and *Continue* leads to adding a game already on disk.
+  With no version for this computer, it says so.
+- **Project step**: *Create a project* opens the New project dialog on Star Catcher; *Add a folder* picks a game folder
+  and lands on Projects. An install still running shows its progress here, and the dialog waits for it before Create.
+
+From a fresh install: *Get started*, *Install*, *Create a project*, a name, Enter: the editor opens once the engine is
+in.
+
 ## Feedback
 
 - **Toasts** for results that need no action (installed, project created). They go away after 5 s and pause while
