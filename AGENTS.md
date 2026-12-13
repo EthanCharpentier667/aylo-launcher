@@ -62,10 +62,12 @@ docs/             plan, design, engine contract
 
 ## Commands
 
-Set up by LCH-01; until then there is no app to build.
+Toolchains are pinned: Node in `.nvmrc` and `.tool-versions` (Node 24.15 or later; Vitest and jsdom need it), pnpm
+in `package.json` (`packageManager`), Rust in `rust-toolchain.toml`.
 
 - Install: `pnpm install`. Run: `pnpm tauri dev`. Build: `pnpm tauri build`.
-- Frontend checks: `pnpm lint`, `pnpm typecheck`, `pnpm test` (Vitest), `pnpm format` (Prettier).
+- Frontend checks: `pnpm lint`, `pnpm typecheck`, `pnpm test` (Vitest), `pnpm format` (Prettier; `pnpm format:check`
+  only checks). Prettier skips Markdown: the docs are wrapped by hand.
 - Rust checks, in `src-tauri/`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 
 ## Definition of done

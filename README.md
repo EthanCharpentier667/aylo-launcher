@@ -3,7 +3,20 @@
 The desktop app to get started with the [AYLO Engine](https://github.com/EthanCharpentier667/Aylo-Engine): install
 engine versions, create and open your games, and start the editor, in a few clicks.
 
-> Status: planning. The v1 plan is in [`docs/plan.md`](docs/plan.md), and its tasks are the issues of this repository.
+> Status: in development. The v1 plan is in [`docs/plan.md`](docs/plan.md), and its tasks are the issues of this
+> repository.
+
+## Develop
+
+Needs Node 24.15 or later (`.nvmrc`), pnpm, Rust (`rust-toolchain.toml`) and the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) of your OS.
+
+```sh
+pnpm install
+pnpm tauri dev
+```
+
+The checks are listed in [`AGENTS.md`](AGENTS.md#commands).
 
 ## What it does (v1)
 
