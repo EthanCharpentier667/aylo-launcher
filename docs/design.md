@@ -126,6 +126,11 @@ Sections: **General** (theme, default projects folder), **Engines** (install fol
 and Nightly), **Updates** (check now, install on quit), **Advanced** (open the logs folder, reset the launcher's data),
 **About** (version, licenses, links).
 
+The settings are saved by the Rust side in `settings.json`, in the app config folder, with a `version` that is
+migrated on load. A setting changes only if it is valid (a folder must be a full path the launcher can write to), and
+every change is broadcast as `settings-changed`. If the file is unreadable, it is kept as `settings.json.corrupt-<time>`,
+the defaults are used, and the log says so. Logs go to `<app data>/logs/`, one file a day, the last 7 kept.
+
 ### First run
 
 A three-step welcome, shown once and skippable:
