@@ -417,6 +417,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn opens_only_web_pages() {
+        for url in [
+            "http://example.com",
+            "file:///etc/passwd",
+            "/Applications/Calculator.app",
+            "https://a b",
+        ] {
+            assert_eq!(open_url(url).unwrap_err().kind(), "invalid_input", "{url}");
+        }
+    }
+
+    #[test]
     fn builds_the_command_line_of_each_os() {
         let install = Path::new("engines").join("0.1.0");
         let game = Path::new("games").join("My Game");

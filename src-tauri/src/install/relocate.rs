@@ -103,3 +103,81 @@ fn copy_link(from: &Path, to: &Path) -> io::Result<()> {
     // The Windows engines hold no links; copy what one points to rather than fail.
     fs::copy(from, to).map(|_| ())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::install::tests::engine_entries;
+
+    /// A minimal installed engine: its manifest, a file, and on Unix a link.
+    fn install(engines: &Path, version: &str) {
+        let dir = engine_dir(engines, version);
+        fs::create_dir_all(dir.join("runtime")).unwrap();
+        fs::write(dir.join("manifest.json"), engine_entries(version).1).unwrap();
+        fs::write(dir.join("runtime").join("aylo-runtime"), b"runtime").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("aylo-runtime", dir.join("runtime").join("link")).unwrap();
+    }
+
+    fn versions(engines: &Path) -> Vec<String> {
+        list_installed(engines).into_iter().map(|e| e.version).collect()
+    }
+
+    #[test]
+    fn moves_every_installed_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let (from, to) = (dir.path().join("old"), dir.path().join("new"));
+        install(&from, "0.1.0");
+        install(&from, "0.2.0");
+        fs::create_dir_all(from.join("not-an-engine")).unwrap();
+
+        let moved = move_installed(&from, &to).unwrap();
+
+        assert_eq!(moved, ["0.2.0", "0.1.0"]);
+        assert_eq!(versions(&to), ["0.2.0", "0.1.0"]);
+        assert_eq!(versions(&from), Vec::<String>::new());
+        assert!(from.join("not-an-engine").is_dir(), "what is not an engine stays");
+        assert_eq!(fs::read(to.join("0.1.0/runtime/aylo-runtime")).unwrap(), b"runtime");
+        #[cfg(unix)]
+        assert_eq!(
+            fs::read_link(to.join("0.1.0/runtime/link")).unwrap(),
+            Path::new("aylo-runtime")
+        );
+    }
+
+    #[test]
+    fn copies_a_tree_with_its_links() {
+        let dir = tempfile::tempdir().unwrap();
+        install(&dir.path().join("a"), "0.1.0");
+        let target = dir.path().join("copy");
+
+        copy_tree(&dir.path().join("a").join("0.1.0"), &target).unwrap();
+
+        assert_eq!(fs::read(target.join("runtime/aylo-runtime")).unwrap(), b"runtime");
+        assert!(target.join("manifest.json").is_file());
+        #[cfg(unix)]
+        assert!(fs::symlink_metadata(target.join("runtime/link")).unwrap().is_symlink());
+    }
+
+    #[test]
+    fn refuses_a_folder_that_has_one_of_the_versions() {
+        let dir = tempfile::tempdir().unwrap();
+        let (from, to) = (dir.path().join("old"), dir.path().join("new"));
+        install(&from, "0.1.0");
+        install(&from, "0.2.0");
+        fs::create_dir_all(to.join("0.2.0")).unwrap();
+
+        let error = move_installed(&from, &to).unwrap_err();
+
+        assert_eq!(error.kind(), "conflict");
+        assert_eq!(versions(&from), ["0.2.0", "0.1.0"], "nothing moved");
+    }
+
+    #[test]
+    fn moving_to_the_same_folder_does_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        install(dir.path(), "0.1.0");
+        assert_eq!(move_installed(dir.path(), dir.path()).unwrap(), Vec::<String>::new());
+        assert_eq!(versions(dir.path()), ["0.1.0"]);
+    }
+}

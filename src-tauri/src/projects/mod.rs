@@ -417,6 +417,20 @@ mod tests {
         }
     }
 
+    #[test]
+    fn clearing_forgets_every_project_and_keeps_their_folders() {
+        let env = Env::new();
+        let a = env.game("Alpha");
+        env.store.add(&a, None).unwrap();
+        env.store.add(&env.game("Beta"), None).unwrap();
+
+        env.store.clear().unwrap();
+
+        assert_eq!(env.store.list(&installed(&[])).unwrap().len(), 0);
+        assert_eq!(env.reload(), Vec::<Project>::new());
+        assert!(a.join(PROJECT_FILE).is_file() && a.join("scripts").join("main.luau").is_file());
+    }
+
     fn installed(versions: &[&str]) -> HashSet<String> {
         versions.iter().map(|v| (*v).to_owned()).collect()
     }

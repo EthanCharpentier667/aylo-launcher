@@ -533,4 +533,41 @@ mod tests {
         assert_eq!(reloaded.settings().projects_dir, Some(games));
         assert!(reloaded.settings().first_run_done);
     }
+
+    #[test]
+    fn previews_a_patch_without_saving_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SettingsStore::new(file(&dir), Settings::default());
+        let engines = dir.path().join("engines");
+        fs::create_dir_all(&engines).unwrap();
+        let patch = SettingsPatch {
+            engines_dir: Some(Some(engines.clone())),
+            ..SettingsPatch::default()
+        };
+
+        assert_eq!(store.preview(patch).unwrap().engines_dir, Some(engines));
+        assert_eq!(store.get().unwrap().engines_dir, None);
+        assert!(!file(&dir).exists(), "a preview saves nothing");
+        let relative = SettingsPatch {
+            engines_dir: Some(Some(PathBuf::from("engines"))),
+            ..SettingsPatch::default()
+        };
+        assert_eq!(store.preview(relative).unwrap_err().kind(), "invalid_input");
+    }
+
+    #[test]
+    fn replaces_every_setting() {
+        let dir = tempfile::tempdir().unwrap();
+        let used = Settings {
+            first_run_done: true,
+            theme: Theme::Light,
+            ..Settings::default()
+        };
+        let store = SettingsStore::new(file(&dir), used);
+
+        store.replace(Settings::default()).unwrap();
+
+        assert_eq!(store.get().unwrap(), Settings::default());
+        assert_eq!(load(&file(&dir)).unwrap(), Loaded::Read(Settings::default()));
+    }
 }
