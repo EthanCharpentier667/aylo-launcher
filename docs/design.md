@@ -117,6 +117,12 @@ Cmd/Ctrl+N opens it from anywhere. Esc closes it without creating anything.
   for this OS or CPU is shown disabled, with the reason.
 - **An install in progress** is shown in place: a progress bar, then *Verifying…* and *Installing…*, with the speed,
   the time left and *Cancel*. On failure it shows the reason (network, disk full, checksum mismatch) and *Retry*.
+  An install works in a hidden folder and moves into place only once every file is checked: a failed or cancelled
+  install leaves nothing, and what a crash left behind is cleaned at the next start. Before downloading, the launcher
+  checks that the disk has about three times the zip's size free. A version installs once at a time; several versions
+  may install side by side.
+- **Default**: the first version installed becomes the default; *Uninstall* of the default clears it. A version whose
+  editor or game is running, or that is installing, cannot be uninstalled until it stops.
 - **Offline**: a banner says the list is from the cache and when it was fetched, with *Retry*.
 - **The list** is GitHub's, saved for 10 minutes; *Refresh* asks again. If GitHub limits the launcher, the banner says
   when to try again. Without any saved list, the screen shows the error in place of the list, with *Retry*.
