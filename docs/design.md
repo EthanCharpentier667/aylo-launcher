@@ -1,0 +1,134 @@
+# AYLO Launcher: UX and UI
+
+How the launcher looks and behaves. The visual tokens live in code (LCH-03); this page holds the intent, the screens and
+the rules every screen follows. Use the `launcher-ux` skill whenever you build or change a screen.
+
+## Who it is for
+
+A game developer who knows programming, maybe Luau, and never saw AYLO. They opened the launcher to make a game, not
+to manage software. Every screen answers "what do I do next?" within a second.
+
+## Principles
+
+1. **One obvious next step.** Each screen has one primary action. *Open* on a project, *Install* on the latest
+   version, *Create project* on an empty list.
+2. **Never a dead end.** Every empty or error state says what happened and offers the action that fixes it: install an
+   engine, locate a moved folder, retry, open the logs.
+3. **Fast and calm.** It shows something at once and loads in the background (cached catalog, skeletons, never a
+   full-screen spinner). Motion is short (150 to 200 ms), purposeful, and disabled under "reduce motion".
+4. **Honest progress.** Downloads show bytes, speed and time left, and can be cancelled. Nothing blocks the rest of
+   the app while it runs.
+5. **Safe by default.** Destructive actions (uninstall, remove from list) say exactly what they do. *Remove from list*
+   never deletes files, and says so.
+6. **Keyboard first-class.** Everything is reachable with the keyboard, focus is always visible, and the common
+   actions have shortcuts.
+
+## Visual direction
+
+- **Dark theme by default** (game tools live in the dark), with a light theme that follows the system when asked.
+- A neutral, slightly cool grey scale for surfaces. **One brand accent** is used for primary actions, selection and
+  progress, and nowhere else. Status colours (success, warning, danger) are kept for states.
+- **Type**: a clean sans-serif UI face, Inter or the system UI font, in 4 sizes at most, and a monospace face for paths
+  and versions.
+- **Shape**: 8 px spacing grid, 8 px radius on controls and 12 px on cards, 1 px borders rather than heavy shadows.
+- **The memorable thing** is the project card: a generated cover (a gradient seeded by the project's name, with its
+  initials) gives every game an identity at a glance. Everything around it stays quiet.
+- Contrast meets WCAG AA. Icons come from Lucide, at one stroke width.
+
+## Layout
+
+```
+┌──────────────┬──────────────────────────────────────────────────────┐
+│  AYLO        │  Projects                    [Search]  [+ New]  [⋯]│
+│              │                                                      │
+│ ▸ Projects   │  ┌─────────┐ ┌─────────┐ ┌─────────┐                │
+│   Installs   │  │ cover   │ │ cover   │ │ cover   │                │
+│   Learn      │  │ Name    │ │ Name    │ │ Name    │                │
+│              │  │ 0.1.0 · │ │ 0.1.0 · │ │ ⚠ 0.0.9 │                │
+│              │  └─────────┘ └─────────┘ └─────────┘                │
+│              │                                                      │
+│ ⚙ Settings   │                                                      │
+│ v1.0.0  ●    │                     (toasts: bottom right)           │
+└──────────────┴──────────────────────────────────────────────────────┘
+```
+
+- Window: 1100×720 by default, 880×600 at least; it remembers its size and position.
+- Sidebar: Projects, Installs and Learn; Settings at the bottom with the launcher version. A dot shows that an update
+  is ready. A badge on Installs counts the downloads running.
+
+## Screens
+
+### Projects (home)
+
+- A grid of project cards (cover, name, engine version, last opened), or a compact list. The choice is remembered.
+  Sorted by last opened, or by name.
+- A card's primary action is **Open** (double-click or Enter), which starts the editor with the project's engine. Its
+  `⋯` menu: *Run game*, *Show in folder*, *Change engine version*, *Remove from list*.
+- States:
+  - **Missing engine**: a warning badge and *Install 0.1.0* in place of *Open*.
+  - **Missing folder**: the card is greyed and offers *Locate…* or *Remove from list*.
+  - **Empty list**: two large actions, *Create a project* and *Add an existing folder*. Dropping a folder on the window
+    adds it.
+- Search filters by name and path as you type (Cmd/Ctrl+F).
+
+### New project (dialog)
+
+1. **Template**: cards with a short description, *Empty game* (`templates/game`) and *Star Catcher, the Quickstart
+   game* (`templates/star_catcher`).
+2. **Name** and **location**. The location defaults to the projects folder of the settings, and the full path is shown
+   live. The name is checked as you type: an empty name, or a folder that already exists, is an error.
+3. **Engine version**: the default install. If none is installed, the dialog offers to install the latest one first.
+4. **Create**, with *Open in the editor* ticked by default.
+
+Cmd/Ctrl+N opens it from anywhere. Esc closes it without creating anything.
+
+### Installs
+
+- **Installed**: a card per version with its version, channel badge, size on disk, a *Default* star, and in the `⋯`
+  menu *Show in folder*, *Open the offline manual* and *Uninstall*. Uninstalling a version that projects use names
+  them and asks first.
+- **Available**: the versions of the enabled channels, newest first, each with *Install*. A version that has no build
+  for this OS or CPU is shown disabled, with the reason.
+- **An install in progress** is shown in place: a progress bar, then *Verifying…* and *Installing…*, with the speed,
+  the time left and *Cancel*. On failure it shows the reason (network, disk full, checksum mismatch) and *Retry*.
+- **Offline**: a banner says the list is from the cache and when it was fetched, with *Retry*.
+
+### Learn
+
+- The online manual (`https://ethancharpentier667.github.io/Aylo-Engine/`) and its key pages: Getting started,
+  Quickstart, Engine calls.
+- The offline manual of the default install, when it has one.
+- A *Create from the Quickstart template* shortcut.
+
+### Settings
+
+Sections: **General** (theme, default projects folder), **Engines** (install folder with its size, channels: Preview
+and Nightly), **Updates** (check now, install on quit), **Advanced** (open the logs folder, reset the launcher's data),
+**About** (version, licenses, links).
+
+### First run
+
+A three-step welcome, shown once and skippable:
+
+1. Welcome, in one sentence.
+2. Install the latest engine, in one click. The download continues in the background.
+3. Create a first project (the Star Catcher template is preselected) or add an existing one.
+
+## Feedback
+
+- **Toasts** for results that need no action (installed, project created). They go away after 5 s and pause while
+  hovered.
+- **Inline errors** in the place where the action was made. A dialog is only used to confirm destructive actions.
+- **Error text** says what failed and why, and how to fix it, in plain words. *Copy details* puts the technical part
+  in the clipboard for a bug report.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| Cmd/Ctrl+N | New project |
+| Cmd/Ctrl+O | Add an existing folder |
+| Cmd/Ctrl+F | Search projects |
+| Cmd/Ctrl+1, 2, 3 | Projects, Installs, Learn |
+| Cmd/Ctrl+, | Settings |
+| Enter | Open the selected project |
