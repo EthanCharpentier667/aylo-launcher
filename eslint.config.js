@@ -32,8 +32,13 @@ export default defineConfig([
     },
   },
   {
-    files: ["**/*.js"],
+    files: ["*.js"],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ["public/**/*.js"],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.browser, sourceType: "script" },
   },
 ]);
