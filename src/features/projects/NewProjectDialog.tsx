@@ -14,7 +14,7 @@ import { t } from "@/i18n";
 import { getCatalog } from "@/lib/catalog";
 import { cn } from "@/lib/cn";
 import { pickFolder } from "@/lib/commands";
-import { listInstalled } from "@/lib/install";
+import { listInstalled, onEnginesChanged } from "@/lib/install";
 import { startInstall, useInstallJobs } from "@/lib/install-jobs";
 import { CommandError } from "@/lib/ipc";
 import { openInEditor } from "@/lib/launch";
@@ -44,11 +44,13 @@ function placeError(error: unknown, location: string): FieldErrors {
 }
 
 export interface NewProjectDialogProps {
+  /** The template chosen first, when the chosen version has it. */
+  template?: string | undefined;
   onClose: () => void;
 }
 
 /** Creates a game from a template of an installed engine (docs/design.md, New project). */
-export function NewProjectDialog({ onClose }: NewProjectDialogProps) {
+export function NewProjectDialog({ template: preferredTemplate, onClose }: NewProjectDialogProps) {
   const { state: settingsState } = useSettings();
   const settings = settingsState.status === "ready" ? settingsState.settings : null;
   const navigate = useNavigate();
@@ -75,6 +77,19 @@ export function NewProjectDialog({ onClose }: NewProjectDialogProps) {
   const [openAfter, setOpenAfter] = useState(true);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [creating, setCreating] = useState(false);
+  // Bumped when an engine is installed or removed, from here or elsewhere (an install started by the welcome).
+  const [enginesGeneration, setEnginesGeneration] = useState(0);
+
+  useEffect(() => {
+    const unlisten = onEnginesChanged(() => {
+      setEnginesGeneration((n) => n + 1);
+    });
+    return () => {
+      void unlisten.then((stop) => {
+        stop();
+      });
+    };
+  }, []);
 
   // The installed versions, the default one first chosen; with none, the latest that can be installed.
   useEffect(() => {
@@ -107,7 +122,7 @@ export function NewProjectDialog({ onClose }: NewProjectDialogProps) {
     return () => {
       active = false;
     };
-  }, [settings?.defaultEngine]);
+  }, [settings?.defaultEngine, enginesGeneration]);
 
   // The default location: the projects folder of the settings.
   useEffect(() => {
@@ -132,9 +147,10 @@ export function NewProjectDialog({ onClose }: NewProjectDialogProps) {
       (list) => {
         if (!active) return;
         setTemplates({ version, list });
-        setTemplate((current) =>
-          list.some((t) => t.id === current) ? current : (list[0]?.id ?? ""),
-        );
+        setTemplate((current) => {
+          if (list.some((t) => t.id === current)) return current;
+          return (list.find((t) => t.id === preferredTemplate) ?? list[0])?.id ?? "";
+        });
       },
       (error: unknown) => {
         if (active) setErrors((e) => ({ ...e, engine: messageOf(error) }));
@@ -143,7 +159,7 @@ export function NewProjectDialog({ onClose }: NewProjectDialogProps) {
     return () => {
       active = false;
     };
-  }, [version]);
+  }, [version, preferredTemplate]);
 
   // The name, checked as it is typed, with the full path it would have.
   useEffect(() => {

@@ -73,6 +73,9 @@ export function ProjectsPage() {
   const catalog = useCatalog("");
   const { toast } = useToast();
   const { openNewProject } = useNewProject();
+  const newProject = () => {
+    openNewProject();
+  };
 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -196,7 +199,7 @@ export function ProjectsPage() {
           <Button icon={<FolderPlus />} onClick={addFolder}>
             {t("projects.add")}
           </Button>
-          <Button variant="primary" icon={<Plus />} onClick={openNewProject}>
+          <Button variant="primary" icon={<Plus />} onClick={newProject}>
             {t("projects.new")}
           </Button>
         </>
@@ -296,7 +299,7 @@ export function ProjectsPage() {
             description={t("projects.empty.description")}
             actions={
               <>
-                <Button variant="primary" size="lg" icon={<Plus />} onClick={openNewProject}>
+                <Button variant="primary" size="lg" icon={<Plus />} onClick={newProject}>
                   {t("projects.create")}
                 </Button>
                 <Button size="lg" icon={<FolderPlus />} onClick={addFolder}>

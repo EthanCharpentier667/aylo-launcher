@@ -1,8 +1,8 @@
 import { createContext, use } from "react";
 
 export interface NewProjectContextValue {
-  /** Opens the New project dialog. */
-  openNewProject: () => void;
+  /** Opens the New project dialog, with `template` chosen first when the engine has it. */
+  openNewProject: (options?: { template?: string }) => void;
 }
 
 export const NewProjectContext = createContext<NewProjectContextValue | null>(null);
