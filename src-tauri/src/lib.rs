@@ -67,6 +67,7 @@ pub fn run() {
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::get_app_paths,
+            commands::settings::reset_launcher,
             commands::catalog::get_catalog,
             commands::install::install_engine,
             commands::install::cancel_install,
@@ -74,6 +75,7 @@ pub fn run() {
             commands::install::list_installed,
             commands::install::uninstall_engine,
             commands::install::set_default_engine,
+            commands::install::set_engines_dir,
             commands::projects::list_projects,
             commands::projects::add_project,
             commands::projects::remove_project,
@@ -90,6 +92,8 @@ pub fn run() {
             commands::launch::reveal_in_folder,
             commands::launch::open_manual,
             commands::app::pick_folder,
+            commands::app::open_url,
+            commands::app::open_logs,
         ])
         .run(tauri::generate_context!())
         .expect("the AYLO Launcher failed to start");

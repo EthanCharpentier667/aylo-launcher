@@ -63,3 +63,20 @@ export function onSettingsChanged(handler: (settings: Settings) => void): Promis
     handler(event.payload);
   });
 }
+
+/**
+ * Changes the engines folder (`null`: back to the default). With `moveInstalled`, the installed versions move there;
+ * otherwise they stay in the old folder and are no longer listed. Rejects with `conflict` while an install or an
+ * engine runs, or when the new folder already has one of the versions.
+ */
+export function setEnginesDir(dir: string | null, moveInstalled: boolean): Promise<Settings> {
+  return call<Settings>("set_engines_dir", { dir, moveInstalled });
+}
+
+/**
+ * Puts the settings back to their defaults, empties the list of projects and the download cache. Installed engines,
+ * logs and game folders stay on disk.
+ */
+export function resetLauncher(): Promise<Settings> {
+  return call<Settings>("reset_launcher");
+}

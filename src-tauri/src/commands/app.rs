@@ -3,10 +3,13 @@
 use std::path::PathBuf;
 
 use serde::Serialize;
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::AppError;
+use crate::launch;
+use crate::settings::SettingsStore;
+use crate::settings::paths::AppPaths;
 
 /// The answer of [`ping`].
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -71,4 +74,26 @@ mod tests {
             serde_json::json!({ "version": pong.version })
         );
     }
+}
+
+/// Opens a web page (an `https` link) in the default browser.
+///
+/// # Errors
+///
+/// `invalid_input` for another kind of link, `io` when the browser cannot be started.
+#[tauri::command]
+pub fn open_url(url: String) -> Result<(), AppError> {
+    launch::open_url(&url)
+}
+
+/// Opens the launcher's logs folder in the file manager.
+///
+/// # Errors
+///
+/// `io` when the folder cannot be made or opened.
+#[tauri::command]
+pub fn open_logs(paths: State<'_, AppPaths>, settings: State<'_, SettingsStore>) -> Result<(), AppError> {
+    let logs = paths.effective(&settings.get()?).logs_dir;
+    std::fs::create_dir_all(&logs)?;
+    launch::open_path(&logs)
 }

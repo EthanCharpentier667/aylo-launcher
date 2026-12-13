@@ -1,5 +1,6 @@
 //! Commands about installed engine versions.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use tauri::ipc::Channel;
@@ -11,7 +12,7 @@ use crate::catalog::platform::Platform;
 use crate::install::{self, InstallEvent, InstallManager, InstallPlan, InstalledEngine};
 use crate::launch::RunningEngines;
 use crate::settings::paths::AppPaths;
-use crate::settings::{Channels, Settings, SettingsStore};
+use crate::settings::{Channels, Settings, SettingsPatch, SettingsStore};
 
 use super::settings::SETTINGS_CHANGED;
 
@@ -182,6 +183,75 @@ pub async fn uninstall_engine<R: Runtime>(
     }
     emit(&app, ENGINES_CHANGED, ());
     Ok(())
+}
+
+/// Refuses while an install or an engine runs: what changes folders must not pull one from under them.
+///
+/// # Errors
+///
+/// [`AppError::Conflict`] while one does.
+pub fn ensure_idle(manager: &InstallManager, running: &RunningEngines, what: &str) -> Result<(), AppError> {
+    if !manager.running().is_empty() {
+        return Err(AppError::Conflict(format!(
+            "An engine is being installed. Wait for it or cancel it, then {what}."
+        )));
+    }
+    if !running.list().is_empty() {
+        return Err(AppError::Conflict(format!(
+            "An editor or a game is running. Close it, then {what}."
+        )));
+    }
+    Ok(())
+}
+
+/// Changes the engines folder (`null`: back to the default). With `move_installed`, the installed versions move to
+/// the new folder; otherwise they stay where they are and the launcher no longer lists them.
+///
+/// # Errors
+///
+/// `conflict` while an install or an engine runs, or when the new folder already has one of the versions;
+/// `invalid_input` for a folder that cannot be used; `io` when a move fails (the engines stay where they were).
+#[tauri::command]
+pub async fn set_engines_dir<R: Runtime>(
+    app: AppHandle<R>,
+    dir: Option<PathBuf>,
+    move_installed: bool,
+    manager: State<'_, InstallManager>,
+    running: State<'_, RunningEngines>,
+    settings: State<'_, SettingsStore>,
+    paths: State<'_, AppPaths>,
+) -> Result<Settings, AppError> {
+    ensure_idle(&manager, &running, "change the engines folder")?;
+    let patch = SettingsPatch {
+        engines_dir: Some(dir),
+        ..SettingsPatch::default()
+    };
+    let from = engines_dir(&paths, &settings)?;
+    let to = paths.effective(&settings.preview(patch.clone())?).engines_dir;
+    if move_installed {
+        let (source, target) = (from.clone(), to.clone());
+        tokio::task::spawn_blocking(move || install::relocate::move_installed(&source, &target))
+            .await
+            .map_err(|e| AppError::Internal(format!("The move stopped unexpectedly: {e}.")))??;
+    }
+    let mut updated = match settings.update(patch) {
+        Ok(updated) => updated,
+        Err(error) => {
+            if move_installed && let Err(e) = install::relocate::move_installed(&to, &from) {
+                tracing::error!("the engines could not be moved back: {e}");
+            }
+            return Err(error);
+        }
+    };
+    tracing::info!(?to, move_installed, "engines folder changed");
+    if let Some(version) = updated.default_engine.clone()
+        && install::installed_dir(&to, &version).is_err()
+    {
+        updated = settings.set_default_engine(None)?;
+    }
+    emit(&app, SETTINGS_CHANGED, updated.clone());
+    emit(&app, ENGINES_CHANGED, ());
+    Ok(updated)
 }
 
 /// Makes `version` the default engine of new projects, or clears it with `null`.
