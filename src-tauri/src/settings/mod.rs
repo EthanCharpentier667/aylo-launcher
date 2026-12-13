@@ -542,6 +542,24 @@ mod tests {
     }
 
     #[test]
+    fn installs_updates_on_quit_unless_told_not_to() {
+        assert!(Settings::default().install_updates_on_quit);
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(file(&dir), r#"{ "version": 1, "theme": "dark" }"#).unwrap();
+        assert!(
+            load(&file(&dir)).unwrap().settings().install_updates_on_quit,
+            "a file from before the setting keeps updates on"
+        );
+        let off = Settings::default()
+            .apply(SettingsPatch {
+                install_updates_on_quit: Some(false),
+                ..SettingsPatch::default()
+            })
+            .unwrap();
+        assert!(!off.install_updates_on_quit);
+    }
+
+    #[test]
     fn previews_a_patch_without_saving_it() {
         let dir = tempfile::tempdir().unwrap();
         let store = SettingsStore::new(file(&dir), Settings::default());

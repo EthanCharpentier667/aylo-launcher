@@ -264,3 +264,73 @@ pub fn install_on_quit<R: Runtime>(app: &AppHandle<R>) {
         tracing::warn!("the update could not be installed on quit: {e}");
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_status_reaches_the_frontend_in_camel_case() {
+        let ready = UpdateStatus::Ready {
+            version: "0.2.0".into(),
+            notes: Some("Faster installs.".into()),
+            date: Some(1_765_000_000_000),
+        };
+        assert_eq!(
+            serde_json::to_value(ready).unwrap(),
+            serde_json::json!({
+                "state": "ready", "version": "0.2.0", "notes": "Faster installs.", "date": 1_765_000_000_000_i64
+            })
+        );
+        let downloading = UpdateStatus::Downloading {
+            version: "0.2.0".into(),
+            received: 10,
+            total: None,
+        };
+        assert_eq!(
+            serde_json::to_value(downloading).unwrap(),
+            serde_json::json!({ "state": "downloading", "version": "0.2.0", "received": 10, "total": null })
+        );
+        assert_eq!(
+            serde_json::to_value(UpdateStatus::UpToDate { checked_at: 5 }).unwrap(),
+            serde_json::json!({ "state": "upToDate", "checkedAt": 5 })
+        );
+    }
+
+    #[test]
+    fn a_failure_carries_its_kind_and_message() {
+        let failed = UpdateStatus::Failed {
+            error: StatusError::from(&AppError::Offline("No connection.".into())),
+            checked_at: 1,
+        };
+        assert_eq!(
+            serde_json::to_value(failed).unwrap(),
+            serde_json::json!({
+                "state": "failed", "error": { "kind": "offline", "message": "No connection." }, "checkedAt": 1
+            })
+        );
+    }
+
+    #[test]
+    fn explains_the_plugin_errors() {
+        use tauri_plugin_updater::Error as E;
+        assert_eq!(explain(&E::SignatureUtf8("x".into())).kind(), "checksum");
+        assert_eq!(explain(&E::Network("502".into())).kind(), "http");
+        assert_eq!(explain(&E::UnsupportedOs).kind(), "internal");
+        assert!(nothing_published(&E::ReleaseNotFound));
+        assert!(!nothing_published(&E::UnsupportedOs));
+    }
+
+    #[test]
+    fn installing_without_an_update_ready_is_refused() {
+        let service = UpdateService::default();
+        assert_eq!(service.install().unwrap_err().kind(), "not_found");
+        assert!(!service.is_ready());
+        assert_eq!(service.status(), UpdateStatus::Idle);
+    }
+
+    #[test]
+    fn development_builds_do_not_check_on_their_own() {
+        assert_eq!(checks_on_its_own(), !cfg!(debug_assertions));
+    }
+}
