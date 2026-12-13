@@ -350,6 +350,26 @@ pub fn open_path(path: &Path) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Opens a web page in the default browser. Only `https` links are opened.
+///
+/// # Errors
+///
+/// [`AppError::InvalidInput`] for another kind of link, [`AppError::Io`] when the browser cannot be started.
+pub fn open_url(url: &str) -> Result<(), AppError> {
+    if !url.starts_with("https://") || url.chars().any(char::is_whitespace) {
+        return Err(AppError::InvalidInput(format!(
+            "{url} is not a web page the launcher opens."
+        )));
+    }
+    let mut command = open_command(Path::new(url), current_os());
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let mut child = command.spawn()?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
 /// The command that opens `path` with the default app of `os`.
 #[must_use]
 pub fn open_command(path: &Path, os: Os) -> Command {
