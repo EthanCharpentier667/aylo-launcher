@@ -7,6 +7,7 @@ use tauri::{AppHandle, Emitter, Runtime, State};
 
 use crate::AppError;
 use crate::install;
+use crate::projects::template::{self, TemplateInfo};
 use crate::projects::{Project, ProjectEntry, ProjectStore};
 use crate::settings::SettingsStore;
 use crate::settings::paths::AppPaths;
@@ -143,4 +144,83 @@ pub fn set_project_pinned<R: Runtime>(
     let project = store.set_pinned(&id, pinned)?;
     changed(&app);
     Ok(project)
+}
+
+/// The templates of the installed `version`.
+///
+/// # Errors
+///
+/// `not_found` when the version is not installed or has no templates.
+#[tauri::command]
+pub async fn list_templates(
+    version: String,
+    settings: State<'_, SettingsStore>,
+    paths: State<'_, AppPaths>,
+) -> Result<Vec<TemplateInfo>, AppError> {
+    let engines = paths.effective(&settings.get()?).engines_dir;
+    tokio::task::spawn_blocking(move || template::list_templates(&install::installed_dir(&engines, &version)?))
+        .await
+        .map_err(|e| AppError::Internal(format!("The templates could not be listed: {e}.")))?
+}
+
+/// What `create_project` needs, as the New project dialog sends it.
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewProject {
+    /// The template's folder name in `templates/`.
+    pub template: String,
+    pub name: String,
+    pub location: PathBuf,
+    pub version: String,
+}
+
+/// Copies `template` of the installed `version` to a new folder `name` in `location`, and adds it to the list with
+/// that version.
+///
+/// # Errors
+///
+/// `not_found` for an engine or a template that does not exist, `invalid_input` for a bad name or a location that
+/// cannot be written to, `conflict` when the folder exists, `io` when the copy fails. Nothing is left behind then.
+#[tauri::command]
+pub async fn create_project<R: Runtime>(
+    app: AppHandle<R>,
+    request: NewProject,
+    store: State<'_, ProjectStore>,
+    settings: State<'_, SettingsStore>,
+    paths: State<'_, AppPaths>,
+) -> Result<Project, AppError> {
+    let NewProject {
+        template,
+        name,
+        location,
+        version,
+    } = request;
+    if !location.is_absolute() {
+        return Err(AppError::InvalidInput(format!(
+            "{} is not a full path.",
+            location.display()
+        )));
+    }
+    let engines = paths.effective(&settings.get()?).engines_dir;
+    let engine = version.clone();
+    let created = tokio::task::spawn_blocking(move || {
+        let install = install::installed_dir(&engines, &engine)?;
+        template::create(&template::template_dir(&install, &template)?, &location, &name)
+    })
+    .await
+    .map_err(|e| AppError::Internal(format!("The project creation stopped unexpectedly: {e}.")))??;
+    let project = store.add(&created, Some(version))?;
+    tracing::info!(id = project.id, "project created");
+    changed(&app);
+    Ok(project)
+}
+
+/// Checks a project name as the user types it, and says where the project would go.
+///
+/// # Errors
+///
+/// `invalid_input` for a bad name, `conflict` when the folder exists.
+#[tauri::command]
+pub fn check_project_name(name: String, location: PathBuf) -> Result<PathBuf, AppError> {
+    template::target(&location, &name)
 }

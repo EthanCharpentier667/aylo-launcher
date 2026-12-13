@@ -55,6 +55,41 @@ export function setProjectPinned(id: string, pinned: boolean): Promise<Project> 
   return call<Project>("set_project_pinned", { id, pinned });
 }
 
+/** A template of an installed engine version. `description` is empty for one the launcher does not know. */
+export interface TemplateInfo {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface NewProject {
+  /** The template's folder name, from `listTemplates`. */
+  template: string;
+  name: string;
+  /** The folder the project goes in. */
+  location: string;
+  /** An installed engine version. */
+  version: string;
+}
+
+/** The templates of an installed version, the known ones first. */
+export function listTemplates(version: string): Promise<TemplateInfo[]> {
+  return call<TemplateInfo[]>("list_templates", { version });
+}
+
+/** Copies a template to a new folder and adds it to the list with that version. A failure leaves nothing. */
+export function createProject(request: NewProject): Promise<Project> {
+  return call<Project>("create_project", { request });
+}
+
+/**
+ * Checks a project name as the user types it: resolves with the full path the project would have, rejects with
+ * `invalid_input` (a bad name) or `conflict` (the folder exists).
+ */
+export function checkProjectName(name: string, location: string): Promise<string> {
+  return call<string>("check_project_name", { name, location });
+}
+
 /** Calls `handler` after the list of projects changes. */
 export function onProjectsChanged(handler: () => void): Promise<UnlistenFn> {
   return listen(PROJECTS_CHANGED, () => {
