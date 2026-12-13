@@ -444,6 +444,21 @@ mod tests {
     }
 
     #[test]
+    fn remembers_the_projects_view_and_sort() {
+        assert_eq!(Settings::default().projects_view, ProjectsView::Grid);
+        assert_eq!(Settings::default().projects_sort, ProjectsSort::Recent);
+        let patch: SettingsPatch =
+            serde_json::from_str(r#"{ "projectsView": "list", "projectsSort": "name" }"#).unwrap();
+        let next = Settings::default().apply(patch).unwrap();
+        assert_eq!(
+            (next.projects_view, next.projects_sort),
+            (ProjectsView::List, ProjectsSort::Name)
+        );
+        let older: Settings = serde_json::from_str(r#"{ "version": 1, "theme": "light" }"#).unwrap();
+        assert_eq!(older.projects_view, ProjectsView::Grid);
+    }
+
+    #[test]
     fn a_folder_set_to_null_goes_back_to_its_default() {
         let dir = tempfile::tempdir().unwrap();
         let start = Settings {

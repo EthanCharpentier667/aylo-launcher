@@ -1,0 +1,197 @@
+import { emit } from "@tauri-apps/api/event";
+import { mockIPC } from "@tauri-apps/api/mocks";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { Providers } from "@/app/Providers";
+import type { ProjectEntry } from "@/lib/projects";
+import type { Settings } from "@/lib/settings";
+import { FailedStarts } from "./FailedStarts";
+import { ProjectsPage } from "./ProjectsPage";
+
+const settings: Settings = {
+  version: 1,
+  theme: "dark",
+  projectsDir: null,
+  enginesDir: null,
+  channels: { preview: true, nightly: false },
+  lastScreen: "projects",
+  firstRunDone: true,
+  defaultEngine: "0.1.0",
+  projectsView: "grid",
+  projectsSort: "recent",
+};
+
+function project(name: string, extra: Partial<ProjectEntry> = {}): ProjectEntry {
+  return {
+    id: name.toLowerCase().replace(/ /g, "-"),
+    path: `/games/${name}`,
+    name,
+    engine: "0.1.0",
+    addedAt: 1,
+    lastOpenedAt: null,
+    pinned: false,
+    status: "ok",
+    ...extra,
+  };
+}
+
+function backend(projects: ProjectEntry[] | "error") {
+  const calls = vi.fn();
+  mockIPC(
+    (command, args) => {
+      calls(command, args);
+      switch (command) {
+        case "get_settings":
+          return settings;
+        case "running_installs":
+        case "running_processes":
+          return [];
+        case "list_projects":
+          if (projects === "error") {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error
+            throw { kind: "io", message: "Permission denied." };
+          }
+          return projects;
+        case "get_catalog":
+          return {
+            releases: [],
+            fetchedAt: 0,
+            stale: false,
+            problem: null,
+            platform: null,
+            hasStable: false,
+          };
+        case "open_in_editor":
+          return { pid: 1, projectId: "a", kind: "editor", version: "0.1.0", log: "/l" };
+        default:
+          return null;
+      }
+    },
+    { shouldMockEvents: true },
+  );
+  return calls;
+}
+
+function renderPage() {
+  render(
+    <Providers>
+      <ProjectsPage />
+      <FailedStarts />
+    </Providers>,
+  );
+}
+
+describe("ProjectsPage", () => {
+  it("invites to add a folder when the list is empty", async () => {
+    const calls = backend([]);
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText("No projects yet")).toBeInTheDocument();
+    const [add] = screen.getAllByRole("button", { name: "Add folder" });
+    if (!add) throw new Error("no Add folder button");
+    await user.click(add);
+    await waitFor(() => {
+      expect(calls).toHaveBeenCalledWith("pick_folder", {
+        title: "Choose the folder of an AYLO game",
+        start: null,
+      });
+    });
+  });
+
+  it("shows each project with the action its state allows", async () => {
+    backend([
+      project("Space Game"),
+      project("Old Game", { status: "missing_engine", engine: "0.0.9" }),
+      project("Lost Game", { status: "missing_folder" }),
+      project("Fresh Game", { status: "missing_engine", engine: null }),
+    ]);
+    renderPage();
+
+    const space = await screen.findByRole("listitem", { name: "Space Game" });
+    expect(
+      within(space).getByRole("button", { name: "Open Space Game in the editor" }),
+    ).toBeInTheDocument();
+    const old = screen.getByRole("listitem", { name: "Old Game" });
+    expect(within(old).getByText("0.0.9 not installed")).toBeInTheDocument();
+    expect(within(old).getByRole("button", { name: "Choose a version" })).toBeInTheDocument();
+    const lost = screen.getByRole("listitem", { name: "Lost Game" });
+    expect(within(lost).getByRole("button", { name: "Locate…" })).toBeInTheDocument();
+    const fresh = screen.getByRole("listitem", { name: "Fresh Game" });
+    expect(within(fresh).getByText("No engine version")).toBeInTheDocument();
+  });
+
+  it("opens a project and says so", async () => {
+    const calls = backend([project("Space Game")]);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Open Space Game in the editor" }));
+
+    await waitFor(() => {
+      expect(calls).toHaveBeenCalledWith("open_in_editor", { projectId: "space-game" });
+    });
+    expect(await screen.findByText("Opening Space Game…")).toBeInTheDocument();
+  });
+
+  it("filters as you type, and says when nothing matches", async () => {
+    backend([project("Space Game"), project("Kart Racer")]);
+    const user = userEvent.setup();
+    renderPage();
+
+    const search = await screen.findByRole("searchbox", { name: "Search projects" });
+    await user.type(search, "kart");
+    await waitFor(() => {
+      expect(screen.queryByRole("listitem", { name: "Space Game" })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole("listitem", { name: "Kart Racer" })).toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, "zzz");
+    expect(await screen.findByText("No project matches “zzz”.")).toBeInTheDocument();
+  });
+
+  it("removes a project from the list and says its files stay", async () => {
+    const calls = backend([project("Space Game")]);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "More actions for Space Game" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Remove from list" }));
+
+    await waitFor(() => {
+      expect(calls).toHaveBeenCalledWith("remove_project", { id: "space-game" });
+    });
+    expect(await screen.findByText("Its files stay where they are.")).toBeInTheDocument();
+  });
+
+  it("shows why the list could not be read", async () => {
+    backend("error");
+    renderPage();
+
+    expect(await screen.findByText(/Permission denied/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("shows the end of the log when a start fails", async () => {
+    backend([project("Space Game")]);
+    renderPage();
+    await screen.findByRole("listitem", { name: "Space Game" });
+
+    await act(async () => {
+      await emit("run-ended", {
+        pid: 1,
+        projectId: "space-game",
+        kind: "editor",
+        code: 3,
+        failedStart: true,
+        log: "/logs/space-game-editor-1.log",
+        logTail: "cannot open display",
+      });
+    });
+
+    const dialog = await screen.findByRole("dialog", { name: "Space Game could not start" });
+    expect(within(dialog).getByText("cannot open display")).toBeInTheDocument();
+    expect(within(dialog).getByText(/with code 3/)).toBeInTheDocument();
+  });
+});
