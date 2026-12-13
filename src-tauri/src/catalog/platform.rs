@@ -122,3 +122,56 @@ pub fn parse_zip_name(name: &str) -> Option<(String, Platform)> {
     (!version.is_empty()).then(|| (version.to_owned(), platform))
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_current_platform_is_known_on_the_supported_targets() {
+        if cfg!(any(target_os = "linux", target_os = "macos", target_os = "windows"))
+            && cfg!(any(target_arch = "x86_64", target_arch = "aarch64"))
+        {
+            assert!(Platform::current().is_some());
+        }
+    }
+
+    #[test]
+    fn zip_names_round_trip() {
+        let platform = Platform {
+            os: Os::Macos,
+            arch: Arch::Arm64,
+        };
+        let name = platform.zip_name("0.1.0-alpha.1-nightly.bb09878");
+        assert_eq!(name, "aylo-engine-0.1.0-alpha.1-nightly.bb09878-macos-arm64.zip");
+        assert_eq!(
+            parse_zip_name(&name),
+            Some(("0.1.0-alpha.1-nightly.bb09878".into(), platform))
+        );
+    }
+
+    #[test]
+    fn other_files_are_not_engine_zips() {
+        for name in [
+            "aylo-engine-0.1.0-linux-x86_64-symbols.zip",
+            "SHA256SUMS",
+            "aylo-engine-0.1.0-beos-x86_64.zip",
+            "aylo-engine-0.1.0-linux-riscv.zip",
+            "aylo-engine--linux-x86_64.zip",
+            "other-0.1.0-linux-x86_64.zip",
+        ] {
+            assert_eq!(parse_zip_name(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn displays_for_people() {
+        assert_eq!(
+            Platform {
+                os: Os::Windows,
+                arch: Arch::X86_64
+            }
+            .to_string(),
+            "Windows x86-64"
+        );
+    }
+}

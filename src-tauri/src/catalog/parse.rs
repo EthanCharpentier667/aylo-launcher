@@ -140,3 +140,116 @@ fn parse_release(release: &GithubRelease, platform: Option<Platform>) -> Result<
     })
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::platform::{Arch, Os};
+
+    const MACOS: Platform = Platform {
+        os: Os::Macos,
+        arch: Arch::Arm64,
+    };
+    const LINUX: Platform = Platform {
+        os: Os::Linux,
+        arch: Arch::X86_64,
+    };
+
+    fn fixture(name: &str) -> Vec<GithubRelease> {
+        let text = match name {
+            "nightly" => include_str!("../../tests/fixtures/releases-nightly.json"),
+            "mixed" => include_str!("../../tests/fixtures/releases-mixed.json"),
+            _ => include_str!("../../tests/fixtures/releases-preview-only.json"),
+        };
+        serde_json::from_str(text).unwrap()
+    }
+
+    fn versions(releases: &[EngineRelease]) -> Vec<&str> {
+        releases.iter().map(|r| r.version.as_str()).collect()
+    }
+
+    #[test]
+    fn reads_the_recorded_nightly() {
+        let (releases, skipped) = parse_releases(&fixture("nightly"), Some(MACOS));
+        assert_eq!(skipped, []);
+        let nightly = &releases[0];
+        assert_eq!(nightly.version, "0.1.0-alpha.1-nightly.bb09878");
+        assert_eq!(nightly.channel, Channel::Nightly);
+        assert_eq!(nightly.tag, "nightly");
+        let asset = nightly.asset.as_ref().unwrap();
+        assert_eq!(asset.name, "aylo-engine-0.1.0-alpha.1-nightly.bb09878-macos-arm64.zip");
+        assert_eq!(asset.size, 31_639_954);
+        assert!(asset.checksums_url.ends_with("/SHA256SUMS"));
+    }
+
+    #[test]
+    fn sorts_newest_first_by_semver_and_skips_drafts_and_bad_tags() {
+        let (releases, skipped) = parse_releases(&fixture("mixed"), Some(LINUX));
+        assert_eq!(
+            versions(&releases),
+            // A nightly of 0.2.0 is a prerelease of it: it sorts before 0.2.0, as SemVer says.
+            [
+                "0.2.0",
+                "0.2.0-rc.1",
+                "0.2.0-nightly.1a2b3c4",
+                "0.1.0-alpha.10",
+                "0.1.0-alpha.9",
+                "0.1.0-alpha.8",
+                "0.1.0-alpha.7"
+            ]
+        );
+        let skipped_tags: Vec<_> = skipped.iter().map(|s| s.tag.as_str()).collect();
+        assert_eq!(skipped_tags, ["v0.3.0", "test-build"]);
+    }
+
+    #[test]
+    fn alpha_10_comes_after_alpha_9() {
+        let (releases, _) = parse_releases(&fixture("mixed"), Some(LINUX));
+        let position = |v: &str| releases.iter().position(|r| r.version == v).unwrap();
+        assert!(position("0.1.0-alpha.10") < position("0.1.0-alpha.9"), "newest first");
+    }
+
+    #[test]
+    fn assigns_channels() {
+        let (releases, _) = parse_releases(&fixture("mixed"), Some(LINUX));
+        let channel = |v: &str| releases.iter().find(|r| r.version == v).unwrap().channel;
+        assert_eq!(channel("0.2.0"), Channel::Stable);
+        assert_eq!(channel("0.2.0-rc.1"), Channel::Preview);
+        assert_eq!(channel("0.1.0-alpha.10"), Channel::Preview);
+        assert_eq!(channel("0.2.0-nightly.1a2b3c4"), Channel::Nightly);
+    }
+
+    #[test]
+    fn keeps_a_release_without_this_platform_with_the_reason() {
+        let (releases, _) = parse_releases(&fixture("mixed"), Some(MACOS));
+        let alpha8 = releases.iter().find(|r| r.version == "0.1.0-alpha.8").unwrap();
+        assert!(alpha8.asset.is_none());
+        assert_eq!(
+            alpha8.unavailable.as_deref(),
+            Some("This version has no build for macOS ARM64.")
+        );
+    }
+
+    #[test]
+    fn a_release_without_checksums_cannot_be_installed() {
+        let (releases, _) = parse_releases(&fixture("mixed"), Some(LINUX));
+        let alpha7 = releases.iter().find(|r| r.version == "0.1.0-alpha.7").unwrap();
+        assert!(alpha7.asset.is_none());
+        assert!(alpha7.unavailable.as_deref().unwrap().contains("SHA256SUMS"));
+    }
+
+    #[test]
+    fn never_picks_a_symbols_zip() {
+        let (releases, _) = parse_releases(&fixture("mixed"), Some(LINUX));
+        for release in &releases {
+            if let Some(asset) = &release.asset {
+                assert!(!asset.name.contains("symbols"), "{}", asset.name);
+            }
+        }
+    }
+
+    #[test]
+    fn an_unknown_machine_sees_every_version_unavailable() {
+        let (releases, _) = parse_releases(&fixture("mixed"), None);
+        assert!(releases.iter().all(|r| r.asset.is_none() && r.unavailable.is_some()));
+    }
+}

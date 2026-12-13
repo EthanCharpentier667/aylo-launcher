@@ -1,0 +1,382 @@
+[
+  {
+    "tag_name": "nightly",
+    "name": "nightly",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-12T22:00:00Z",
+    "html_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/tag/nightly",
+    "assets": [
+      {
+        "name": "aylo-engine-0.2.0-nightly.1a2b3c4-linux-x86_64.zip",
+        "size": 30000012,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/nightly/aylo-engine-0.2.0-nightly.1a2b3c4-linux-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-nightly.1a2b3c4-linux-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/nightly/aylo-engine-0.2.0-nightly.1a2b3c4-linux-x86_64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-nightly.1a2b3c4-macos-arm64.zip",
+        "size": 30000011,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/nightly/aylo-engine-0.2.0-nightly.1a2b3c4-macos-arm64.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-nightly.1a2b3c4-macos-arm64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/nightly/aylo-engine-0.2.0-nightly.1a2b3c4-macos-arm64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-nightly.1a2b3c4-windows-x86_64.zip",
+        "size": 30000014,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/nightly/aylo-engine-0.2.0-nightly.1a2b3c4-windows-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-nightly.1a2b3c4-windows-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/nightly/aylo-engine-0.2.0-nightly.1a2b3c4-windows-x86_64-symbols.zip"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 400,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/nightly/SHA256SUMS"
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.0",
+    "name": "v0.3.0",
+    "draft": true,
+    "prerelease": false,
+    "published_at": null,
+    "html_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/tag/v0.3.0",
+    "assets": [
+      {
+        "name": "aylo-engine-0.3.0-linux-x86_64.zip",
+        "size": 30000012,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.3.0/aylo-engine-0.3.0-linux-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.3.0-linux-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.3.0/aylo-engine-0.3.0-linux-x86_64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.3.0-macos-arm64.zip",
+        "size": 30000011,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.3.0/aylo-engine-0.3.0-macos-arm64.zip"
+      },
+      {
+        "name": "aylo-engine-0.3.0-macos-arm64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.3.0/aylo-engine-0.3.0-macos-arm64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.3.0-windows-x86_64.zip",
+        "size": 30000014,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.3.0/aylo-engine-0.3.0-windows-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.3.0-windows-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.3.0/aylo-engine-0.3.0-windows-x86_64-symbols.zip"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 400,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.3.0/SHA256SUMS"
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.0",
+    "name": "v0.2.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-10T10:00:00Z",
+    "html_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/tag/v0.2.0",
+    "assets": [
+      {
+        "name": "aylo-engine-0.2.0-linux-x86_64.zip",
+        "size": 30000012,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0/aylo-engine-0.2.0-linux-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-linux-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0/aylo-engine-0.2.0-linux-x86_64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-macos-arm64.zip",
+        "size": 30000011,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0/aylo-engine-0.2.0-macos-arm64.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-macos-arm64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0/aylo-engine-0.2.0-macos-arm64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-windows-x86_64.zip",
+        "size": 30000014,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0/aylo-engine-0.2.0-windows-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-windows-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0/aylo-engine-0.2.0-windows-x86_64-symbols.zip"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 400,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0/SHA256SUMS"
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.0-rc.1",
+    "name": "v0.2.0-rc.1",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-05T10:00:00Z",
+    "html_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/tag/v0.2.0-rc.1",
+    "assets": [
+      {
+        "name": "aylo-engine-0.2.0-rc.1-linux-x86_64.zip",
+        "size": 30000012,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0-rc.1/aylo-engine-0.2.0-rc.1-linux-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-rc.1-linux-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0-rc.1/aylo-engine-0.2.0-rc.1-linux-x86_64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-rc.1-macos-arm64.zip",
+        "size": 30000011,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0-rc.1/aylo-engine-0.2.0-rc.1-macos-arm64.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-rc.1-macos-arm64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0-rc.1/aylo-engine-0.2.0-rc.1-macos-arm64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-rc.1-windows-x86_64.zip",
+        "size": 30000014,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0-rc.1/aylo-engine-0.2.0-rc.1-windows-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.2.0-rc.1-windows-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0-rc.1/aylo-engine-0.2.0-rc.1-windows-x86_64-symbols.zip"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 400,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.2.0-rc.1/SHA256SUMS"
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.0-alpha.9",
+    "name": "v0.1.0-alpha.9",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-11-20T10:00:00Z",
+    "html_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/tag/v0.1.0-alpha.9",
+    "assets": [
+      {
+        "name": "aylo-engine-0.1.0-alpha.9-linux-x86_64.zip",
+        "size": 30000012,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.9/aylo-engine-0.1.0-alpha.9-linux-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.9-linux-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.9/aylo-engine-0.1.0-alpha.9-linux-x86_64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.9-macos-arm64.zip",
+        "size": 30000011,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.9/aylo-engine-0.1.0-alpha.9-macos-arm64.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.9-macos-arm64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.9/aylo-engine-0.1.0-alpha.9-macos-arm64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.9-windows-x86_64.zip",
+        "size": 30000014,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.9/aylo-engine-0.1.0-alpha.9-windows-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.9-windows-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.9/aylo-engine-0.1.0-alpha.9-windows-x86_64-symbols.zip"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 400,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.9/SHA256SUMS"
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.0-alpha.10",
+    "name": "v0.1.0-alpha.10",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-11-25T10:00:00Z",
+    "html_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/tag/v0.1.0-alpha.10",
+    "assets": [
+      {
+        "name": "aylo-engine-0.1.0-alpha.10-linux-x86_64.zip",
+        "size": 30000012,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.10/aylo-engine-0.1.0-alpha.10-linux-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.10-linux-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.10/aylo-engine-0.1.0-alpha.10-linux-x86_64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.10-macos-arm64.zip",
+        "size": 30000011,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.10/aylo-engine-0.1.0-alpha.10-macos-arm64.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.10-macos-arm64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.10/aylo-engine-0.1.0-alpha.10-macos-arm64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.10-windows-x86_64.zip",
+        "size": 30000014,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.10/aylo-engine-0.1.0-alpha.10-windows-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.10-windows-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.10/aylo-engine-0.1.0-alpha.10-windows-x86_64-symbols.zip"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 400,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.10/SHA256SUMS"
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.0-alpha.8",
+    "name": "v0.1.0-alpha.8",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-11-15T10:00:00Z",
+    "html_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/tag/v0.1.0-alpha.8",
+    "assets": [
+      {
+        "name": "aylo-engine-0.1.0-alpha.8-windows-x86_64.zip",
+        "size": 30000014,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.8/aylo-engine-0.1.0-alpha.8-windows-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.8-windows-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.8/aylo-engine-0.1.0-alpha.8-windows-x86_64-symbols.zip"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 400,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.8/SHA256SUMS"
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.0-alpha.7",
+    "name": "v0.1.0-alpha.7",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-11-10T10:00:00Z",
+    "html_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/tag/v0.1.0-alpha.7",
+    "assets": [
+      {
+        "name": "aylo-engine-0.1.0-alpha.7-linux-x86_64.zip",
+        "size": 30000012,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.7/aylo-engine-0.1.0-alpha.7-linux-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.7-linux-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.7/aylo-engine-0.1.0-alpha.7-linux-x86_64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.7-macos-arm64.zip",
+        "size": 30000011,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.7/aylo-engine-0.1.0-alpha.7-macos-arm64.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.7-macos-arm64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.7/aylo-engine-0.1.0-alpha.7-macos-arm64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.7-windows-x86_64.zip",
+        "size": 30000014,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.7/aylo-engine-0.1.0-alpha.7-windows-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-0.1.0-alpha.7-windows-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/v0.1.0-alpha.7/aylo-engine-0.1.0-alpha.7-windows-x86_64-symbols.zip"
+      }
+    ]
+  },
+  {
+    "tag_name": "test-build",
+    "name": "test-build",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-11-01T10:00:00Z",
+    "html_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/tag/test-build",
+    "assets": [
+      {
+        "name": "aylo-engine-test-build-linux-x86_64.zip",
+        "size": 30000012,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/test-build/aylo-engine-test-build-linux-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-test-build-linux-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/test-build/aylo-engine-test-build-linux-x86_64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-test-build-macos-arm64.zip",
+        "size": 30000011,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/test-build/aylo-engine-test-build-macos-arm64.zip"
+      },
+      {
+        "name": "aylo-engine-test-build-macos-arm64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/test-build/aylo-engine-test-build-macos-arm64-symbols.zip"
+      },
+      {
+        "name": "aylo-engine-test-build-windows-x86_64.zip",
+        "size": 30000014,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/test-build/aylo-engine-test-build-windows-x86_64.zip"
+      },
+      {
+        "name": "aylo-engine-test-build-windows-x86_64-symbols.zip",
+        "size": 90000000,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/test-build/aylo-engine-test-build-windows-x86_64-symbols.zip"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 400,
+        "browser_download_url": "https://github.com/EthanCharpentier667/Aylo-Engine/releases/download/test-build/SHA256SUMS"
+      }
+    ]
+  }
+]

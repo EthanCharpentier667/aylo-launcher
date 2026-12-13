@@ -310,3 +310,191 @@ impl CatalogService {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::platform::{Arch, Os};
+
+    const LINUX: Option<Platform> = Some(Platform {
+        os: Os::Linux,
+        arch: Arch::X86_64,
+    });
+    const MINUTE: u64 = 60_000;
+
+    fn releases(name: &str) -> Vec<GithubRelease> {
+        let text = match name {
+            "mixed" => include_str!("../../tests/fixtures/releases-mixed.json"),
+            _ => include_str!("../../tests/fixtures/releases-preview-only.json"),
+        };
+        serde_json::from_str(text).unwrap()
+    }
+
+    fn cache(fetched_at: u64) -> CacheFile {
+        CacheFile {
+            version: CACHE_VERSION,
+            etag: Some("W/\"abc\"".into()),
+            fetched_at,
+            releases: releases("mixed"),
+        }
+    }
+
+    fn channels(preview: bool, nightly: bool) -> Channels {
+        Channels { preview, nightly }
+    }
+
+    #[test]
+    fn fetches_without_a_cache_when_old_or_forced_only() {
+        let now = 100 * MINUTE;
+        assert!(should_fetch(None, now, false));
+        assert!(!should_fetch(Some(&cache(now - 9 * MINUTE)), now, false));
+        assert!(should_fetch(Some(&cache(now - 10 * MINUTE)), now, false));
+        assert!(should_fetch(Some(&cache(now - MINUTE)), now, true));
+        assert!(
+            should_fetch(Some(&cache(now + MINUTE)), now, false),
+            "a clock set back refetches"
+        );
+    }
+
+    #[test]
+    fn a_fresh_answer_replaces_the_cache() {
+        let settled = settle(
+            Some(cache(1)),
+            FetchOutcome::Fresh {
+                etag: Some("new".into()),
+                releases: releases("preview"),
+            },
+            50,
+        )
+        .unwrap();
+        assert!(settled.save && settled.problem.is_none());
+        assert_eq!(settled.cache.etag.as_deref(), Some("new"));
+        assert_eq!(settled.cache.fetched_at, 50);
+    }
+
+    #[test]
+    fn not_modified_keeps_the_list_and_renews_its_time() {
+        let settled = settle(Some(cache(1)), FetchOutcome::NotModified, 50).unwrap();
+        assert!(settled.save);
+        assert_eq!(settled.cache.fetched_at, 50);
+        assert_eq!(settled.cache.releases, releases("mixed"));
+    }
+
+    #[test]
+    fn offline_answers_from_the_cache_marked_stale() {
+        let settled = settle(
+            Some(cache(7)),
+            FetchOutcome::Failed(AppError::Offline("offline".into())),
+            50,
+        )
+        .unwrap();
+        assert!(!settled.save);
+        let catalog = build_catalog(settled, LINUX, channels(false, false));
+        assert!(catalog.stale);
+        assert_eq!(catalog.fetched_at, 7);
+        assert_eq!(catalog.problem.as_ref().map(AppError::kind), Some("offline"));
+        assert_ne!(catalog.releases, []);
+    }
+
+    #[test]
+    fn offline_without_a_cache_is_an_error_the_ui_can_explain() {
+        let error = settle(None, FetchOutcome::Failed(AppError::RateLimited("wait".into())), 50).unwrap_err();
+        assert_eq!(error.kind(), "rate_limited");
+    }
+
+    #[test]
+    fn shows_stable_only_by_default_once_there_is_a_stable_release() {
+        let settled = Settled {
+            cache: cache(1),
+            save: false,
+            problem: None,
+        };
+        let catalog = build_catalog(settled, LINUX, channels(false, false));
+        assert!(catalog.has_stable);
+        assert!(catalog.releases.iter().all(|r| r.channel == Channel::Stable));
+    }
+
+    #[test]
+    fn shows_the_enabled_channels() {
+        let settled = Settled {
+            cache: cache(1),
+            save: false,
+            problem: None,
+        };
+        let catalog = build_catalog(settled, LINUX, channels(true, true));
+        let has = |c| catalog.releases.iter().any(|r| r.channel == c);
+        assert!(has(Channel::Stable) && has(Channel::Preview) && has(Channel::Nightly));
+    }
+
+    #[test]
+    fn shows_preview_while_there_is_no_stable_release() {
+        let settled = Settled {
+            cache: CacheFile {
+                releases: releases("preview"),
+                ..cache(1)
+            },
+            save: false,
+            problem: None,
+        };
+        let catalog = build_catalog(settled, LINUX, channels(false, false));
+        assert!(!catalog.has_stable);
+        assert_eq!(catalog.releases.len(), 2);
+        assert_eq!(catalog.releases[0].version, "0.1.0-alpha.2");
+    }
+
+    #[test]
+    fn the_cache_survives_a_round_trip_and_ignores_junk() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("catalog.json");
+        save_cache(&path, &cache(42)).unwrap();
+        assert_eq!(load_cache(&path), Some(cache(42)));
+        std::fs::write(&path, "{ broken").unwrap();
+        assert_eq!(load_cache(&path), None);
+        std::fs::write(
+            &path,
+            r#"{ "version": 99, "etag": null, "fetchedAt": 1, "releases": [] }"#,
+        )
+        .unwrap();
+        assert_eq!(load_cache(&path), None, "a cache from another format is refetched");
+    }
+
+    #[test]
+    fn rate_limit_messages_say_when_to_retry() {
+        assert!(rate_limit_message(Some(1_000 + 11 * 60), 1_000).ends_with("in about 11 minutes."));
+        assert!(rate_limit_message(Some(1_030), 1_000).ends_with("in a minute."));
+        assert!(rate_limit_message(None, 1_000).ends_with("in a few minutes."));
+    }
+
+    /// Asks the real GitHub API. Not run by default (no network in tests): `cargo test -- --ignored`.
+    #[test]
+    #[ignore = "uses the network"]
+    fn fetches_the_real_catalog() {
+        let dir = tempfile::tempdir().unwrap();
+        let service = CatalogService::new(dir.path()).unwrap();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let catalog = runtime.block_on(service.get(true, channels(true, true))).unwrap();
+        assert!(!catalog.stale, "{:?}", catalog.problem);
+        assert_ne!(catalog.releases, []);
+        let again = runtime.block_on(service.get(false, channels(true, true))).unwrap();
+        assert_eq!(again.fetched_at, catalog.fetched_at, "the second call uses the cache");
+    }
+
+    #[test]
+    fn serialises_problems_as_kind_and_message() {
+        let settled = Settled {
+            cache: cache(1),
+            save: false,
+            problem: Some(AppError::Offline("You seem to be offline.".into())),
+        };
+        let json = serde_json::to_value(build_catalog(settled, LINUX, channels(false, false))).unwrap();
+        assert_eq!(json["stale"], true);
+        assert_eq!(
+            json["problem"],
+            serde_json::json!({ "kind": "offline", "message": "You seem to be offline." })
+        );
+        assert_eq!(json["platform"], serde_json::json!({ "os": "linux", "arch": "x86_64" }));
+        assert_eq!(json["releases"][0]["channel"], "stable");
+    }
+}
