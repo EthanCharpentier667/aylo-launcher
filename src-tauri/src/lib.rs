@@ -27,6 +27,8 @@ use crate::settings::{Loaded, SettingsStore};
 pub fn run() {
     #[allow(clippy::expect_used)]
     tauri::Builder::default()
+        // Restores the window's size, position and maximised state, and saves them on close.
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
             let paths = AppPaths::resolve(app.handle())?;
             app.manage(logging::init(&paths.logs_dir())?);
