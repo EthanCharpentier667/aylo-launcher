@@ -24,6 +24,7 @@ function backend(settings: Partial<Settings> = {}, failSettings = false) {
   mockIPC(
     (command, args) => {
       if (command === "ping") return { version: "0.1.0" };
+      if (command === "running_installs") return [];
       if (command === "get_settings") {
         if (failSettings) {
           // Tauri rejects with the serialised AppError, a plain object.
