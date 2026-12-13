@@ -99,3 +99,41 @@ impl ResolvedPaths {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn paths() -> AppPaths {
+        let root = std::env::temp_dir().join("aylo-paths-test");
+        AppPaths {
+            config_dir: root.join("config"),
+            data_dir: root.join("data"),
+            default_projects_dir: root.join("docs").join("AYLO Projects"),
+        }
+    }
+
+    #[test]
+    fn defaults_live_in_the_data_folder() {
+        let paths = paths();
+        let resolved = paths.effective(&Settings::default());
+        assert_eq!(resolved.engines_dir, paths.data_dir.join("engines"));
+        assert_eq!(resolved.logs_dir, paths.data_dir.join("logs"));
+        assert_eq!(resolved.cache_dir, paths.data_dir.join("cache"));
+        assert_eq!(resolved.projects_dir, paths.default_projects_dir);
+        assert_eq!(paths.settings_file(), paths.config_dir.join("settings.json"));
+    }
+
+    #[test]
+    fn settings_override_the_engines_and_projects_folders() {
+        let paths = paths();
+        let custom = std::env::temp_dir().join("custom");
+        let settings = Settings {
+            engines_dir: Some(custom.join("e")),
+            projects_dir: Some(custom.join("p")),
+            ..Settings::default()
+        };
+        let resolved = paths.effective(&settings);
+        assert_eq!(resolved.engines(), custom.join("e"));
+        assert_eq!(resolved.projects_dir, custom.join("p"));
+    }
+}

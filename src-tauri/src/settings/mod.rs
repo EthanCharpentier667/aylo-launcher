@@ -275,3 +275,175 @@ fn poisoned() -> AppError {
     AppError::Internal("The settings are unavailable after an earlier failure. Restart the launcher.".into())
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(dir: &tempfile::TempDir) -> PathBuf {
+        dir.path().join("settings.json")
+    }
+
+    #[test]
+    fn defaults() {
+        let s = Settings::default();
+        assert_eq!(s.version, SETTINGS_VERSION);
+        assert_eq!(s.theme, Theme::Dark);
+        assert_eq!(s.last_screen, Screen::Projects);
+        assert_eq!(
+            s.channels,
+            Channels {
+                preview: false,
+                nightly: false
+            }
+        );
+        assert!(s.projects_dir.is_none() && s.engines_dir.is_none() && !s.first_run_done);
+    }
+
+    #[test]
+    fn a_missing_file_gives_the_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(load(&file(&dir)).unwrap(), Loaded::Fresh(Settings::default()));
+    }
+
+    #[test]
+    fn round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = Settings {
+            theme: Theme::System,
+            projects_dir: Some(dir.path().join("games")),
+            channels: Channels {
+                preview: true,
+                nightly: true,
+            },
+            last_screen: Screen::Installs,
+            first_run_done: true,
+            ..Settings::default()
+        };
+        save(&file(&dir), &settings).unwrap();
+        assert_eq!(load(&file(&dir)).unwrap(), Loaded::Read(settings));
+    }
+
+    #[test]
+    fn saves_camel_case_json() {
+        let dir = tempfile::tempdir().unwrap();
+        save(&file(&dir), &Settings::default()).unwrap();
+        let json: Value = serde_json::from_str(&fs::read_to_string(file(&dir)).unwrap()).unwrap();
+        assert_eq!(json["version"], 1);
+        assert_eq!(json["lastScreen"], "projects");
+        assert_eq!(json["firstRunDone"], false);
+        assert_eq!(json["channels"]["nightly"], false);
+    }
+
+    #[test]
+    fn migrates_a_file_without_a_version() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(file(&dir), r#"{ "theme": "light", "lastScreen": "learn" }"#).unwrap();
+        let Loaded::Read(settings) = load(&file(&dir)).unwrap() else {
+            panic!("expected the file to be read")
+        };
+        assert_eq!(settings.version, SETTINGS_VERSION);
+        assert_eq!(settings.theme, Theme::Light);
+        assert_eq!(settings.last_screen, Screen::Learn);
+        assert!(!settings.first_run_done, "a field the old file lacks takes its default");
+    }
+
+    #[test]
+    fn keeps_known_fields_of_a_newer_file() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(file(&dir), r#"{ "version": 9, "theme": "light", "somethingNew": 1 }"#).unwrap();
+        let loaded = load(&file(&dir)).unwrap();
+        assert_eq!(loaded.settings().theme, Theme::Light);
+    }
+
+    #[test]
+    fn a_corrupt_file_is_moved_aside_and_replaced_by_the_defaults() {
+        for content in ["{ not json", "[1, 2]", r#"{ "theme": "purple" }"#] {
+            let dir = tempfile::tempdir().unwrap();
+            fs::write(file(&dir), content).unwrap();
+
+            let Loaded::Recovered { settings, moved_to, .. } = load(&file(&dir)).unwrap() else {
+                panic!("expected a recovery for {content}")
+            };
+
+            assert_eq!(settings, Settings::default());
+            assert!(!file(&dir).exists());
+            assert_eq!(fs::read_to_string(&moved_to).unwrap(), content);
+            assert!(
+                moved_to
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("settings.json.corrupt-")
+            );
+        }
+    }
+
+    #[test]
+    fn a_patch_changes_only_its_fields() {
+        let patch: SettingsPatch = serde_json::from_str(r#"{ "theme": "light", "lastScreen": "settings" }"#).unwrap();
+        let next = Settings::default().apply(patch).unwrap();
+        assert_eq!(
+            next,
+            Settings {
+                theme: Theme::Light,
+                last_screen: Screen::Settings,
+                ..Settings::default()
+            }
+        );
+    }
+
+    #[test]
+    fn a_folder_set_to_null_goes_back_to_its_default() {
+        let dir = tempfile::tempdir().unwrap();
+        let start = Settings {
+            engines_dir: Some(dir.path().to_path_buf()),
+            ..Settings::default()
+        };
+        let patch: SettingsPatch = serde_json::from_str(r#"{ "enginesDir": null }"#).unwrap();
+        assert_eq!(start.apply(patch).unwrap().engines_dir, None);
+        let untouched: SettingsPatch = serde_json::from_str("{}").unwrap();
+        assert_eq!(start.apply(untouched).unwrap().engines_dir, start.engines_dir);
+    }
+
+    #[test]
+    fn an_invalid_folder_is_refused_and_nothing_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SettingsStore::new(file(&dir), Settings::default());
+        let a_file = dir.path().join("a-file");
+        fs::write(&a_file, "x").unwrap();
+
+        for bad in [PathBuf::from("relative/games"), a_file] {
+            let patch = SettingsPatch {
+                projects_dir: Some(Some(bad)),
+                ..SettingsPatch::default()
+            };
+            assert!(matches!(store.update(patch), Err(AppError::InvalidInput(_))));
+        }
+        assert_eq!(store.get().unwrap(), Settings::default());
+        assert!(!file(&dir).exists(), "nothing was saved");
+    }
+
+    #[test]
+    fn unknown_patch_fields_are_refused() {
+        assert!(serde_json::from_str::<SettingsPatch>(r#"{ "colour": "red" }"#).is_err());
+    }
+
+    #[test]
+    fn the_store_saves_each_update_and_survives_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SettingsStore::new(file(&dir), Settings::default());
+        let games = dir.path().join("games");
+
+        store
+            .update(SettingsPatch {
+                projects_dir: Some(Some(games.clone())),
+                first_run_done: Some(true),
+                ..SettingsPatch::default()
+            })
+            .unwrap();
+
+        let reloaded = load(&file(&dir)).unwrap();
+        assert_eq!(reloaded.settings().projects_dir, Some(games));
+        assert!(reloaded.settings().first_run_done);
+    }
+}
