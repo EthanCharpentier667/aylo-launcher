@@ -360,3 +360,226 @@ pub fn reveal_command(path: &Path, os: Os) -> Command {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builds_the_command_line_of_each_os() {
+        let install = Path::new("engines").join("0.1.0");
+        let game = Path::new("games").join("My Game");
+
+        assert_eq!(
+            executable(&install, RunKind::Editor, Os::Linux),
+            install.join("editor").join("aylo-editor")
+        );
+        assert_eq!(
+            executable(&install, RunKind::Game, Os::Macos),
+            install.join("runtime").join("aylo-runtime")
+        );
+        assert_eq!(
+            executable(&install, RunKind::Server, Os::Windows),
+            install.join("runtime").join("aylo-runtime.exe")
+        );
+        assert_eq!(
+            executable(&install, RunKind::Editor, Os::Windows),
+            install.join("editor").join("aylo-editor.exe")
+        );
+        assert_eq!(arguments(&game, RunKind::Editor), [game.as_os_str()]);
+        assert_eq!(arguments(&game, RunKind::Game), [game.as_os_str()]);
+        assert_eq!(
+            arguments(&game, RunKind::Server),
+            [game.as_os_str().to_owned(), OsString::from("--server")]
+        );
+    }
+
+    #[test]
+    fn builds_the_reveal_command_of_each_os() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("project.luau");
+        fs::write(&file, "").unwrap();
+        let args = |c: &Command| c.get_args().map(ToOwned::to_owned).collect::<Vec<OsString>>();
+
+        let mac = reveal_command(&file, Os::Macos);
+        assert_eq!(mac.get_program(), "open");
+        assert_eq!(args(&mac), [OsString::from("-R"), file.clone().into_os_string()]);
+        let mut select = OsString::from("/select,");
+        select.push(file.as_os_str());
+        assert_eq!(args(&reveal_command(&file, Os::Windows)), [select]);
+        assert_eq!(args(&reveal_command(&file, Os::Linux)), [dir.path().as_os_str()]);
+        assert_eq!(args(&reveal_command(dir.path(), Os::Linux)), [dir.path().as_os_str()]);
+        assert_eq!(reveal(&dir.path().join("gone")).unwrap_err().kind(), "not_found");
+    }
+
+    #[test]
+    fn keeps_the_last_logs_of_each_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let logs = dir.path();
+        for at in 1..=25u64 {
+            let kind = if at % 2 == 0 { RunKind::Editor } else { RunKind::Game };
+            fs::write(log_file(logs, "abc", kind, at * 1000), "").unwrap();
+        }
+        fs::write(log_file(logs, "other", RunKind::Editor, 1), "").unwrap();
+        fs::write(logs.join("launcher.2026-12-13.log"), "").unwrap();
+        fs::write(logs.join("abc-notes.log"), "").unwrap();
+
+        rotate_logs(logs, "abc", KEEP_LOGS);
+
+        let kept = run_logs(logs, "abc");
+        assert_eq!(kept.len(), KEEP_LOGS);
+        assert_eq!(kept[0], log_file(logs, "abc", RunKind::Editor, 6000));
+        assert_eq!(kept[19], log_file(logs, "abc", RunKind::Game, 25000));
+        assert!(log_file(logs, "other", RunKind::Editor, 1).exists());
+        assert!(logs.join("launcher.2026-12-13.log").exists());
+        assert!(logs.join("abc-notes.log").exists());
+    }
+
+    #[test]
+    fn tails_a_log() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("run.log");
+        let text = (1..=50).map(|n| format!("line {n}")).collect::<Vec<_>>().join("\r\n");
+        fs::write(&log, text).unwrap();
+
+        let tail = tail(&log, TAIL_LINES);
+
+        assert_eq!(tail.lines().count(), TAIL_LINES);
+        assert!(tail.starts_with("line 11\n"));
+        assert!(tail.ends_with("line 50"));
+        assert_eq!(super::tail(&dir.path().join("gone"), 3), "");
+    }
+
+    #[test]
+    fn counts_running_processes_per_version() {
+        let running = RunningEngines::default();
+        let process = |pid: u32, version: &str| RunningProcess {
+            pid,
+            project_id: "p".into(),
+            kind: RunKind::Editor,
+            version: version.into(),
+            log: PathBuf::from("x.log"),
+        };
+        assert!(!running.is_running("0.1.0"));
+        running.started(process(1, "0.1.0"));
+        running.started(process(2, "0.1.0"));
+        running.exited(1);
+        assert!(running.is_running("0.1.0"));
+        running.exited(2);
+        running.exited(2);
+        assert!(!running.is_running("0.1.0"));
+        assert_eq!(running.list(), []);
+    }
+
+    #[test]
+    fn a_missing_executable_is_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let plan = LaunchPlan {
+            project_id: "p".into(),
+            game: dir.path().to_path_buf(),
+            install: dir.path().join("engine"),
+            version: "0.1.0".into(),
+            kind: RunKind::Editor,
+            logs: dir.path().join("logs"),
+        };
+        let error = start(&plan).unwrap_err();
+        assert_eq!(error.kind(), "invalid_package");
+        assert!(error.to_string().contains("aylo-editor"));
+    }
+
+    #[cfg(unix)]
+    mod processes {
+        use super::*;
+        use std::os::unix::fs::PermissionsExt;
+
+        /// An install whose runtime is a shell script, and a game folder.
+        fn setup(script: &str) -> (tempfile::TempDir, LaunchPlan) {
+            let dir = tempfile::tempdir().unwrap();
+            let install = dir.path().join("engine");
+            let exe = executable(&install, RunKind::Game, current_os());
+            fs::create_dir_all(exe.parent().unwrap()).unwrap();
+            fs::write(&exe, format!("#!/bin/sh\n{script}\n")).unwrap();
+            fs::set_permissions(&exe, fs::Permissions::from_mode(0o755)).unwrap();
+            let game = dir.path().join("My Game");
+            fs::create_dir(&game).unwrap();
+            let plan = LaunchPlan {
+                project_id: "p1".into(),
+                game,
+                install,
+                version: "0.1.0".into(),
+                kind: RunKind::Game,
+                logs: dir.path().join("logs"),
+            };
+            (dir, plan)
+        }
+
+        #[test]
+        fn runs_in_the_game_folder_with_its_output_in_the_log() {
+            let (_dir, plan) = setup("echo \"cwd=$(pwd)\"; echo \"args=$*\"; echo oops >&2");
+
+            let (child, process) = start(&plan).unwrap();
+            let ended = wait(child, &process, Instant::now());
+
+            assert_eq!(ended.code, Some(0));
+            assert!(!ended.failed_start);
+            assert_eq!(ended.log_tail, "");
+            let log = fs::read_to_string(&process.log).unwrap();
+            let cwd = fs::canonicalize(&plan.game).unwrap();
+            assert!(log.contains(&format!("cwd={}", cwd.display())), "{log}");
+            assert!(log.contains(&format!("args={}", plan.game.display())), "{log}");
+            assert!(log.contains("oops"), "{log}");
+        }
+
+        #[test]
+        fn a_quick_failure_is_a_failed_start_with_the_log_tail() {
+            let (_dir, plan) = setup("echo 'no window'; echo 'cannot open display'; exit 3");
+
+            let (child, process) = start(&plan).unwrap();
+            let ended = wait(child, &process, Instant::now());
+
+            assert_eq!(ended.code, Some(3));
+            assert!(ended.failed_start);
+            assert_eq!(ended.log_tail, "no window\ncannot open display");
+        }
+
+        #[test]
+        fn a_failure_after_the_first_seconds_is_not_a_failed_start() {
+            let (_dir, plan) = setup("exit 1");
+
+            let (child, process) = start(&plan).unwrap();
+            let ended = wait(child, &process, Instant::now().checked_sub(START_WINDOW).unwrap());
+
+            assert_eq!(ended.code, Some(1));
+            assert!(!ended.failed_start);
+        }
+
+        #[test]
+        fn a_server_gets_the_flag() {
+            let (_dir, mut plan) = setup("echo \"args=$*\"");
+            plan.kind = RunKind::Server;
+
+            let (child, process) = start(&plan).unwrap();
+            let _ = wait(child, &process, Instant::now());
+
+            let log = fs::read_to_string(&process.log).unwrap();
+            assert!(log.contains("--server"), "{log}");
+            assert!(
+                process
+                    .log
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("p1-server-")
+            );
+        }
+
+        #[test]
+        fn an_executable_that_cannot_run_is_reported() {
+            let (_dir, plan) = setup("exit 0");
+            let exe = executable(&plan.install, RunKind::Game, current_os());
+            fs::set_permissions(&exe, fs::Permissions::from_mode(0o644)).unwrap();
+
+            assert_eq!(start(&plan).unwrap_err().kind(), "invalid_package");
+        }
+    }
+}
