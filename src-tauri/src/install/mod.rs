@@ -5,6 +5,7 @@ pub mod checksums;
 pub mod download;
 pub mod extract;
 pub mod manifest;
+pub mod relocate;
 
 use std::collections::HashMap;
 use std::fs;
