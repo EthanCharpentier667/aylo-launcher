@@ -366,3 +366,245 @@ fn not_found() -> AppError {
 fn poisoned() -> AppError {
     AppError::Internal("The project list is unavailable after an earlier failure. Restart the launcher.".into())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Env {
+        dir: tempfile::TempDir,
+        store: ProjectStore,
+    }
+
+    impl Env {
+        fn new() -> Self {
+            let dir = tempfile::tempdir().unwrap();
+            let store = ProjectStore::new(dir.path().join(PROJECTS_FILE), Vec::new());
+            Self { dir, store }
+        }
+
+        fn file(&self) -> PathBuf {
+            self.dir.path().join(PROJECTS_FILE)
+        }
+
+        /// A game folder named `name`, with a script the launcher must never touch.
+        fn game(&self, name: &str) -> PathBuf {
+            let path = self.dir.path().join(name);
+            fs::create_dir_all(path.join("scripts")).unwrap();
+            fs::write(path.join(PROJECT_FILE), "return { name = \"x\" }\n").unwrap();
+            fs::write(path.join("scripts").join("main.luau"), "print(1)\n").unwrap();
+            path
+        }
+
+        fn reload(&self) -> Vec<Project> {
+            let (projects, problem) = load(&self.file()).unwrap();
+            assert_eq!(problem, None);
+            projects
+        }
+    }
+
+    fn installed(versions: &[&str]) -> HashSet<String> {
+        versions.iter().map(|v| (*v).to_owned()).collect()
+    }
+
+    #[test]
+    fn adds_a_game_folder_with_the_given_engine_and_keeps_it_after_a_restart() {
+        let env = Env::new();
+        let path = env.game("Space Game");
+
+        let project = env.store.add(&path, Some("0.1.0".into())).unwrap();
+
+        assert_eq!(project.name, "Space Game");
+        assert_eq!(project.engine.as_deref(), Some("0.1.0"));
+        assert_eq!(project.path, path);
+        assert!(!project.pinned);
+        assert_eq!(project.last_opened_at, None);
+        assert_eq!(env.reload(), vec![project]);
+    }
+
+    #[test]
+    fn adding_a_folder_twice_returns_the_first_project() {
+        let env = Env::new();
+        let path = env.game("game");
+        let first = env.store.add(&path, None).unwrap();
+
+        let again = env
+            .store
+            .add(&path.join("scripts").join(".."), Some("0.2.0".into()))
+            .unwrap();
+
+        assert_eq!(again, first);
+        assert_eq!(env.reload().len(), 1);
+    }
+
+    #[test]
+    fn refuses_folders_that_are_not_games() {
+        let env = Env::new();
+        let empty = env.dir.path().join("empty");
+        fs::create_dir(&empty).unwrap();
+        let file = env.game("game").join(PROJECT_FILE);
+
+        let not_game = env.store.add(&empty, None).unwrap_err();
+        assert_eq!(not_game.kind(), "invalid_input");
+        assert!(not_game.to_string().contains("project.luau"));
+        assert_eq!(env.store.add(&file, None).unwrap_err().kind(), "invalid_input");
+        assert_eq!(
+            env.store.add(Path::new("relative/game"), None).unwrap_err().kind(),
+            "invalid_input"
+        );
+        assert_eq!(
+            env.store.add(&env.dir.path().join("gone"), None).unwrap_err().kind(),
+            "not_found"
+        );
+        assert!(!env.file().exists());
+    }
+
+    #[test]
+    fn reports_a_missing_folder_and_a_missing_engine() {
+        let env = Env::new();
+        let ok = env.store.add(&env.game("ok"), Some("0.1.0".into())).unwrap();
+        let other_engine = env.store.add(&env.game("other"), Some("0.2.0".into())).unwrap();
+        let no_engine = env.store.add(&env.game("none"), None).unwrap();
+        let gone_path = env.game("gone");
+        let gone = env.store.add(&gone_path, Some("0.1.0".into())).unwrap();
+        fs::remove_dir_all(&gone_path).unwrap();
+
+        let list = env.store.list(&installed(&["0.1.0"])).unwrap();
+        let status = |id: &str| list.iter().find(|e| e.project.id == id).unwrap().status;
+
+        assert_eq!(status(&ok.id), ProjectStatus::Ok);
+        assert_eq!(status(&other_engine.id), ProjectStatus::MissingEngine);
+        assert_eq!(status(&no_engine.id), ProjectStatus::MissingEngine);
+        assert_eq!(status(&gone.id), ProjectStatus::MissingFolder);
+    }
+
+    #[test]
+    fn a_folder_that_lost_its_project_file_is_missing() {
+        let env = Env::new();
+        let path = env.game("game");
+        env.store.add(&path, Some("0.1.0".into())).unwrap();
+        fs::remove_file(path.join(PROJECT_FILE)).unwrap();
+
+        let list = env.store.list(&installed(&["0.1.0"])).unwrap();
+        assert_eq!(list[0].status, ProjectStatus::MissingFolder);
+    }
+
+    #[test]
+    fn removing_forgets_the_project_and_leaves_its_files() {
+        let env = Env::new();
+        let path = env.game("game");
+        let project = env.store.add(&path, None).unwrap();
+
+        env.store.remove(&project.id).unwrap();
+
+        assert_eq!(env.reload(), Vec::new());
+        assert!(path.join(PROJECT_FILE).is_file());
+        assert_eq!(
+            fs::read_to_string(path.join("scripts").join("main.luau")).unwrap(),
+            "print(1)\n"
+        );
+        assert_eq!(env.store.remove(&project.id).unwrap_err().kind(), "not_found");
+    }
+
+    #[test]
+    fn relocates_a_moved_project() {
+        let env = Env::new();
+        let old = env.game("old");
+        let project = env.store.add(&old, Some("0.1.0".into())).unwrap();
+        let new = env.dir.path().join("Renamed");
+        fs::rename(&old, &new).unwrap();
+
+        let moved = env.store.relocate(&project.id, &new).unwrap();
+
+        assert_eq!(moved.id, project.id);
+        assert_eq!(moved.path, new);
+        assert_eq!(moved.name, "Renamed");
+        assert_eq!(moved.engine.as_deref(), Some("0.1.0"));
+        assert_eq!(env.reload(), vec![moved]);
+    }
+
+    #[test]
+    fn relocating_refuses_a_non_game_or_a_folder_already_listed() {
+        let env = Env::new();
+        let a = env.store.add(&env.game("a"), None).unwrap();
+        let b = env.game("b");
+        env.store.add(&b, None).unwrap();
+        let empty = env.dir.path().join("empty");
+        fs::create_dir(&empty).unwrap();
+
+        assert_eq!(env.store.relocate(&a.id, &b).unwrap_err().kind(), "conflict");
+        assert_eq!(env.store.relocate(&a.id, &empty).unwrap_err().kind(), "invalid_input");
+        assert_eq!(
+            env.store.relocate("nope", &env.game("c")).unwrap_err().kind(),
+            "not_found"
+        );
+        assert_eq!(env.store.get(&a.id).unwrap(), a);
+    }
+
+    #[test]
+    fn sets_the_engine_touches_and_pins() {
+        let env = Env::new();
+        let first = env.store.add(&env.game("first"), None).unwrap();
+        let second = env.store.add(&env.game("second"), None).unwrap();
+
+        assert_eq!(
+            env.store
+                .set_engine(&first.id, "0.1.0-alpha.1")
+                .unwrap()
+                .engine
+                .as_deref(),
+            Some("0.1.0-alpha.1")
+        );
+        assert_eq!(
+            env.store.set_engine(&first.id, "latest").unwrap_err().kind(),
+            "invalid_input"
+        );
+        let touched = env.store.touch(&first.id).unwrap();
+        assert!(touched.last_opened_at.is_some_and(|at| at >= first.added_at));
+
+        let order = |store: &ProjectStore| -> Vec<String> {
+            store
+                .list(&installed(&[]))
+                .unwrap()
+                .into_iter()
+                .map(|e| e.project.id)
+                .collect()
+        };
+        assert_eq!(order(&env.store), vec![first.id.clone(), second.id.clone()]);
+        env.store.set_pinned(&second.id, true).unwrap();
+        assert_eq!(order(&env.store), vec![second.id.clone(), first.id.clone()]);
+        assert!(env.reload().iter().any(|p| p.id == second.id && p.pinned));
+    }
+
+    #[test]
+    fn ids_are_unique() {
+        let env = Env::new();
+        let ids: HashSet<String> = (0..20)
+            .map(|i| env.store.add(&env.game(&format!("g{i}")), None).unwrap().id)
+            .collect();
+        assert_eq!(ids.len(), 20);
+    }
+
+    #[test]
+    fn a_corrupt_list_is_moved_aside() {
+        let env = Env::new();
+        fs::write(env.file(), "{ not json").unwrap();
+
+        let (projects, problem) = load(&env.file()).unwrap();
+
+        assert_eq!(projects, Vec::new());
+        assert!(problem.unwrap().contains("could not be read"));
+        assert!(!env.file().exists());
+        let moved = fs::read_dir(env.dir.path())
+            .unwrap()
+            .filter_map(Result::ok)
+            .any(|e| e.file_name().to_string_lossy().starts_with("projects.json.corrupt-"));
+        assert!(moved);
+    }
+
+    #[test]
+    fn a_missing_list_is_empty() {
+        let env = Env::new();
+        assert_eq!(load(&env.file()).unwrap(), (Vec::new(), None));
+    }
+}
