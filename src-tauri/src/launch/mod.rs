@@ -332,6 +332,37 @@ pub fn reveal(path: &Path) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Opens `path` with the system's default app: a page in the browser, a folder in the file manager.
+///
+/// # Errors
+///
+/// [`AppError::NotFound`] when `path` does not exist, [`AppError::Io`] when no app can be started.
+pub fn open_path(path: &Path) -> Result<(), AppError> {
+    if !path.exists() {
+        return Err(AppError::NotFound(format!("{} does not exist.", path.display())));
+    }
+    let mut command = open_command(path, current_os());
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let mut child = command.spawn()?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
+/// The command that opens `path` with the default app of `os`.
+#[must_use]
+pub fn open_command(path: &Path, os: Os) -> Command {
+    let program = match os {
+        Os::Macos => "open",
+        Os::Windows => "explorer",
+        Os::Linux => "xdg-open",
+    };
+    let mut command = Command::new(program);
+    command.arg(path);
+    command
+}
+
 /// The command that shows `path` in the file manager of `os`.
 #[must_use]
 pub fn reveal_command(path: &Path, os: Os) -> Command {

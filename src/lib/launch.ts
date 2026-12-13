@@ -51,6 +51,11 @@ export function revealInFolder(path: string): Promise<void> {
   return call<undefined>("reveal_in_folder", { path });
 }
 
+/** Opens the offline manual of an installed version in the browser. Rejects with `not_found` when it has none. */
+export function openManual(version: string): Promise<void> {
+  return call<undefined>("open_manual", { version });
+}
+
 /** Calls `handler` with the running processes whenever one starts or exits. */
 export function onRunningChanged(
   handler: (running: RunningProcess[]) => void,

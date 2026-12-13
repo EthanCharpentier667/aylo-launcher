@@ -112,3 +112,26 @@ pub fn running_processes(running: State<'_, RunningEngines>) -> Vec<RunningProce
 pub fn reveal_in_folder(path: PathBuf) -> Result<(), AppError> {
     launch::reveal(&path)
 }
+
+/// Opens the offline manual of an installed version in the browser.
+///
+/// # Errors
+///
+/// `not_found` when the version is not installed or has no offline manual.
+#[tauri::command]
+pub fn open_manual(
+    version: String,
+    settings: State<'_, SettingsStore>,
+    paths: State<'_, AppPaths>,
+) -> Result<(), AppError> {
+    let engines = paths.effective(&settings.get()?).engines_dir;
+    let index = install::installed_dir(&engines, &version)?
+        .join("manual")
+        .join("index.html");
+    if !index.is_file() {
+        return Err(AppError::NotFound(format!(
+            "Engine {version} has no offline manual. Read it online instead."
+        )));
+    }
+    launch::open_path(&index)
+}
