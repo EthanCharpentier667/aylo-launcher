@@ -28,6 +28,10 @@ tauri-plugin-window-state = "2"
 reqwest = { version = "0.13", features = ["json", "stream"] }
 semver = { version = "1", features = ["serde"] }
 tokio = { version = "1", features = ["sync", "fs", "time"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64"] }
+sha2 = "0.11"
+fs4 = "1"
+futures-util = { version = "0.3", default-features = false }
 
 [lints.rust]
 unsafe_code = "deny"
