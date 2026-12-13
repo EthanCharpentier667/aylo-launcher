@@ -18,6 +18,7 @@ use tauri::Manager;
 use crate::catalog::CatalogService;
 use crate::install::InstallManager;
 use crate::launch::RunningEngines;
+use crate::projects::{PROJECTS_FILE, ProjectStore};
 use crate::settings::paths::AppPaths;
 use crate::settings::{Loaded, SettingsStore};
 
@@ -51,6 +52,12 @@ pub fn run() {
             install::clean_leftovers(&engines, &paths.cache_dir().join("downloads"));
             app.manage(InstallManager::default());
             app.manage(RunningEngines::default());
+            let projects_file = paths.data_dir.join(PROJECTS_FILE);
+            let (projects, problem) = projects::load(&projects_file)?;
+            if let Some(problem) = problem {
+                tracing::warn!("{problem}");
+            }
+            app.manage(ProjectStore::new(projects_file, projects));
             app.manage(paths);
             Ok(())
         })
@@ -66,6 +73,13 @@ pub fn run() {
             commands::install::list_installed,
             commands::install::uninstall_engine,
             commands::install::set_default_engine,
+            commands::projects::list_projects,
+            commands::projects::add_project,
+            commands::projects::remove_project,
+            commands::projects::relocate_project,
+            commands::projects::set_project_engine,
+            commands::projects::touch_project,
+            commands::projects::set_project_pinned,
         ])
         .run(tauri::generate_context!())
         .expect("the AYLO Launcher failed to start");
