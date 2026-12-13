@@ -6,6 +6,23 @@ engine versions, create and open your games, and start the editor, in a few clic
 > Status: in development. The v1 plan is in [`docs/plan.md`](docs/plan.md), and its tasks are the issues of this
 > repository.
 
+## Installing
+
+Download the file for your system from the latest [release](https://github.com/EthanCharpentier667/aylo-launcher/releases/latest):
+the `.dmg` on macOS, the `-setup.exe` on Windows, the `.AppImage` or the `.deb` on Linux. The launcher then updates
+itself.
+
+The builds are not signed with an Apple or a Microsoft certificate yet, so the first start asks for a confirmation:
+
+- **macOS**: if it says the app "cannot be opened" or "is damaged", open *System Settings > Privacy & Security* and
+  choose *Open Anyway* under the message about AYLO Launcher. Or run
+  `xattr -dr com.apple.quarantine "/Applications/AYLO Launcher.app"` once.
+- **Windows**: SmartScreen says "Windows protected your PC": choose *More info*, then *Run anyway*.
+- **Linux**: make the AppImage executable (`chmod +x`) before starting it.
+
+Updates are signed with the launcher's own key and checked before they install. How releases are made:
+[`docs/release.md`](docs/release.md).
+
 ## Develop
 
 Needs Node 24.15 or later (`.nvmrc`), pnpm, Rust (`rust-toolchain.toml`) and the

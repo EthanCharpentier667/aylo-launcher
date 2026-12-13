@@ -76,6 +76,10 @@ in `package.json` (`packageManager`), Rust in `rust-toolchain.toml`.
 format) on Linux, and the jobs `Rust` (fmt, clippy, tests) and `Build` (a debug build without bundles) on Linux, macOS
 and Windows. Dependabot proposes npm, cargo and Actions updates weekly, grouped.
 
+`.github/workflows/release.yml` runs on a `v*` tag: it checks that the tag matches the versions, builds and signs the
+bundles of the three platforms and drafts a GitHub Release with `latest.json`. Publishing it is a person's decision
+(`docs/release.md`).
+
 The branch protection of `main` should require these checks (the owner sets them): `Frontend`,
 `Rust (ubuntu-22.04)`, `Rust (macos-latest)`, `Rust (windows-latest)`, `Build (ubuntu-22.04)`, `Build (macos-latest)`,
 `Build (windows-latest)`.

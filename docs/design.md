@@ -184,7 +184,12 @@ its row.
   installed asks *Move the installed versions?*: *Move them* moves each version (a rename, or a copy then a delete
   across disks; on a failure the moved ones go back), *Leave them* keeps them in the old folder, where the launcher
   no longer lists them. It is refused while an install or an engine runs. The Preview and Nightly switches.
-- **Updates** arrive with the self-update (LCH-16).
+- **Updates**: where the launcher's update stands (not checked yet, checking, up to date with when, downloading with
+  its progress, ready, or why the last check failed) with *Check now*; once an update is downloaded, *Install and
+  restart* and its notes. *Install updates when I quit* (on by default) installs a downloaded update as the launcher
+  closes. Release builds check at start and every 6 hours, and download an update in the background; the sidebar dot
+  shows it is ready. Development builds check only on *Check now*. The updater runs in Rust (D3): an update whose
+  signature does not match the launcher's key is refused. Releasing: `docs/release.md`.
 - **Advanced**: *Open the logs folder*; *Reset…* asks first, then puts the settings back to their defaults, empties
   the list of projects and the download cache, and shows the welcome. Installed engines, logs and game folders stay on
   disk.
