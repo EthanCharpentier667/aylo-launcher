@@ -154,6 +154,10 @@ fn set_mode(path: &Path, mode: Option<u32>, symlink: bool) -> Result<(), AppErro
 }
 
 #[cfg(not(unix))]
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "the same signature as the Unix version, which can fail"
+)]
 fn set_mode(_path: &Path, _mode: Option<u32>, _symlink: bool) -> Result<(), AppError> {
     Ok(())
 }
