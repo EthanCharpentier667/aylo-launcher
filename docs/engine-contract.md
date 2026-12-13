@@ -95,3 +95,10 @@ aylo-engine-<version>-<os>-<arch>/
 - A new project is a copy of `templates/game/` or `templates/star_catcher/` of an installed engine. The copy is the
   whole game; nothing in it must be renamed.
 - Never write into a game folder, except when creating it from a template (D8 of the plan).
+
+## The manual
+
+- Online at `https://ethancharpentier667.github.io/Aylo-Engine/`. Learn links to it and to four of its pages, each a
+  folder of the site: `getting-started/`, `quickstart/` (it builds the `star_catcher` template), `engine-calls/` and
+  `editor/`. A page that moves only breaks its link; the launcher reads nothing from the site.
+- Offline in `manual/index.html` of an install, when the release ships it (see *Inside the zip*).

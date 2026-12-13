@@ -163,16 +163,34 @@ characters. The copy is made in a hidden folder and renamed into place: a failed
 
 ### Learn
 
-- The online manual (`https://ethancharpentier667.github.io/Aylo-Engine/`) and its key pages: Getting started,
-  Quickstart, Engine calls.
-- The offline manual of the default install, when it has one.
-- A *Create from the Quickstart template* shortcut.
+- The online manual (`https://ethancharpentier667.github.io/Aylo-Engine/`), with *Open the manual* as the primary
+  action, and its key pages: Getting started, Quickstart, Engine calls, The editor. They open in the browser.
+- The offline manual of the default install (or the newest one), when it has one: *Open offline*. Without an engine
+  it points to Installs; with an engine that has none, it says so.
+- *Create from the Quickstart*: the New project dialog on Star Catcher.
 
 ### Settings
 
 Sections: **General** (theme, default projects folder), **Engines** (install folder with its size, channels: Preview
 and Nightly), **Updates** (check now, install on quit), **Advanced** (open the logs folder, reset the launcher's data),
 **About** (version, licenses, links).
+
+Every change applies at once and is saved; there is no Save button. A change that is refused shows its error under
+its row.
+
+- **General**: the theme (like the system, light or dark); the projects folder with *Change…* and, when it is not the
+  default, *Use the default*; *Show the welcome again*.
+- **Engines**: the engines folder with how many versions it holds and their size. Changing it while versions are
+  installed asks *Move the installed versions?*: *Move them* moves each version (a rename, or a copy then a delete
+  across disks; on a failure the moved ones go back), *Leave them* keeps them in the old folder, where the launcher
+  no longer lists them. It is refused while an install or an engine runs. The Preview and Nightly switches.
+- **Updates** arrive with the self-update (LCH-16).
+- **Advanced**: *Open the logs folder*; *Reset…* asks first, then puts the settings back to their defaults, empties
+  the list of projects and the download cache, and shows the welcome. Installed engines, logs and game folders stay on
+  disk.
+- **About**: the launcher's version, *Third-party licenses* (the npm packages and crates the app ships, listed by
+  `scripts/licenses.mjs` before each build, searchable), and links to the manual, the two repositories and a new
+  issue.
 
 The settings are saved by the Rust side in `settings.json`, in the app config folder, with a `version` that is
 migrated on load. A setting changes only if it is valid (a folder must be a full path the launcher can write to), and
