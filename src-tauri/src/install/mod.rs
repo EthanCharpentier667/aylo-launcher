@@ -3,3 +3,4 @@
 
 pub mod checksums;
 pub mod download;
+pub mod extract;
