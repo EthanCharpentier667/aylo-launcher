@@ -7,3 +7,4 @@ pub mod install;
 pub mod launch;
 pub mod projects;
 pub mod settings;
+pub mod updater;

@@ -10,6 +10,7 @@ pub mod launch;
 pub mod logging;
 pub mod projects;
 pub mod settings;
+pub mod updater;
 
 pub use error::AppError;
 
@@ -21,6 +22,7 @@ use crate::launch::RunningEngines;
 use crate::projects::{PROJECTS_FILE, ProjectStore};
 use crate::settings::paths::AppPaths;
 use crate::settings::{Loaded, SettingsStore};
+use crate::updater::UpdateService;
 
 /// Builds and runs the app: plugins, state and the list of commands.
 ///
@@ -34,6 +36,8 @@ pub fn run() {
         // Restores the window's size, position and maximised state, and saves them on close.
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
+        // Driven from Rust only (src/updater): the webview gets no updater permission (D3).
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let paths = AppPaths::resolve(app.handle())?;
             app.manage(logging::init(&paths.logs_dir())?);
@@ -60,6 +64,8 @@ pub fn run() {
             }
             app.manage(ProjectStore::new(projects_file, projects));
             app.manage(paths);
+            app.manage(UpdateService::default());
+            updater::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -94,7 +100,15 @@ pub fn run() {
             commands::app::pick_folder,
             commands::app::open_url,
             commands::app::open_logs,
+            commands::updater::update_status,
+            commands::updater::check_for_update,
+            commands::updater::install_update,
         ])
-        .run(tauri::generate_context!())
-        .expect("the AYLO Launcher failed to start");
+        .build(tauri::generate_context!())
+        .expect("the AYLO Launcher failed to start")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                updater::install_on_quit(app);
+            }
+        });
 }
