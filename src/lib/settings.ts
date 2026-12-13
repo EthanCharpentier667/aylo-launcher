@@ -20,10 +20,12 @@ export interface Settings {
   channels: Channels;
   lastScreen: Screen;
   firstRunDone: boolean;
+  /** The engine version new projects use. */
+  defaultEngine: string | null;
 }
 
 /** Only the fields given change; a folder set to `null` goes back to its default. */
-export type SettingsPatch = Partial<Omit<Settings, "version">>;
+export type SettingsPatch = Partial<Omit<Settings, "version" | "defaultEngine">>;
 
 /** The folders in use once the settings are applied. */
 export interface AppPaths {

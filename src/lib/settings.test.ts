@@ -11,6 +11,7 @@ const defaults: Settings = {
   channels: { preview: false, nightly: false },
   lastScreen: "projects",
   firstRunDone: false,
+  defaultEngine: null,
 };
 
 describe("settings", () => {

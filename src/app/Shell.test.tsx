@@ -15,6 +15,7 @@ const defaults: Settings = {
   channels: { preview: false, nightly: false },
   lastScreen: "projects",
   firstRunDone: false,
+  defaultEngine: null,
 };
 
 function backend(settings: Partial<Settings> = {}, failSettings = false) {

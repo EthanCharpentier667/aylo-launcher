@@ -59,6 +59,8 @@ pub struct Settings {
     pub channels: Channels,
     pub last_screen: Screen,
     pub first_run_done: bool,
+    /// The engine version new projects use; `None` until one is installed and chosen.
+    pub default_engine: Option<String>,
 }
 
 impl Default for Settings {
@@ -71,6 +73,7 @@ impl Default for Settings {
             channels: Channels::default(),
             last_screen: Screen::Projects,
             first_run_done: false,
+            default_engine: None,
         }
     }
 }
@@ -265,6 +268,24 @@ impl SettingsStore {
     pub fn update(&self, patch: SettingsPatch) -> Result<Settings, AppError> {
         let mut current = self.current.lock().map_err(|_| poisoned())?;
         let next = current.apply(patch)?;
+        save(&self.path, &next)?;
+        *current = next.clone();
+        Ok(next)
+    }
+}
+
+impl SettingsStore {
+    /// Sets or clears the default engine, and saves.
+    ///
+    /// # Errors
+    ///
+    /// [`AppError::Io`] when saving fails; nothing changes then.
+    pub fn set_default_engine(&self, version: Option<String>) -> Result<Settings, AppError> {
+        let mut current = self.current.lock().map_err(|_| poisoned())?;
+        let next = Settings {
+            default_engine: version,
+            ..current.clone()
+        };
         save(&self.path, &next)?;
         *current = next.clone();
         Ok(next)
