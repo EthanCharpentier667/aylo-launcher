@@ -441,6 +441,12 @@ mod tests {
         assert_eq!(args(&reveal_command(&file, Os::Linux)), [dir.path().as_os_str()]);
         assert_eq!(args(&reveal_command(dir.path(), Os::Linux)), [dir.path().as_os_str()]);
         assert_eq!(reveal(&dir.path().join("gone")).unwrap_err().kind(), "not_found");
+        for (os, program) in [(Os::Macos, "open"), (Os::Windows, "explorer"), (Os::Linux, "xdg-open")] {
+            let open = open_command(&file, os);
+            assert_eq!(open.get_program(), program);
+            assert_eq!(args(&open), [file.clone().into_os_string()]);
+        }
+        assert_eq!(open_path(&dir.path().join("gone")).unwrap_err().kind(), "not_found");
     }
 
     #[test]

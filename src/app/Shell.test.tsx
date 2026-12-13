@@ -25,6 +25,17 @@ function backend(settings: Partial<Settings> = {}, failSettings = false) {
     (command, args) => {
       if (command === "ping") return { version: "0.1.0" };
       if (command === "running_installs") return [];
+      if (command === "list_installed") return [];
+      if (command === "get_catalog") {
+        return {
+          releases: [],
+          fetchedAt: 0,
+          stale: false,
+          problem: null,
+          platform: null,
+          hasStable: false,
+        };
+      }
       if (command === "get_settings") {
         if (failSettings) {
           // Tauri rejects with the serialised AppError, a plain object.
