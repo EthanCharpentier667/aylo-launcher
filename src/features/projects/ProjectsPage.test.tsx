@@ -3,6 +3,8 @@ import { mockIPC } from "@tauri-apps/api/mocks";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
+import { NewProjectProvider } from "@/app/NewProjectProvider";
 import { Providers } from "@/app/Providers";
 import type { ProjectEntry } from "@/lib/projects";
 import type { Settings } from "@/lib/settings";
@@ -76,8 +78,12 @@ function backend(projects: ProjectEntry[] | "error") {
 function renderPage() {
   render(
     <Providers>
-      <ProjectsPage />
-      <FailedStarts />
+      <MemoryRouter>
+        <NewProjectProvider>
+          <ProjectsPage />
+          <FailedStarts />
+        </NewProjectProvider>
+      </MemoryRouter>
     </Providers>,
   );
 }
