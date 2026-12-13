@@ -72,9 +72,15 @@ A screen uses these, never raw colours, sizes or radii.
 └──────────────┴──────────────────────────────────────────────────────┘
 ```
 
-- Window: 1100×720 by default, 880×600 at least; it remembers its size and position.
+- Window: 1100×720 by default, 880×600 at least; it remembers its size, position and maximised state, and reopens
+  on the last screen shown.
 - Sidebar: Projects, Installs and Learn; Settings at the bottom with the launcher version. A dot shows that an update
-  is ready. A badge on Installs counts the downloads running.
+  is ready. A badge on Installs counts the downloads running. The current screen is marked, and each item's tooltip
+  gives its shortcut.
+- Each screen has its title as the page heading and at most one primary action on the right of it.
+- If the settings cannot be read, the launcher opens on Projects with the defaults and a banner says why, with
+  *Retry*.
+- An unexpected error never leaves a white window: a page says what happened, with *Reload* and *Copy details*.
 
 ## Screens
 
@@ -157,3 +163,5 @@ A three-step welcome, shown once and skippable:
 | Cmd/Ctrl+1, 2, 3 | Projects, Installs, Learn |
 | Cmd/Ctrl+, | Settings |
 | Enter | Open the selected project |
+
+`Cmd` is for macOS, `Ctrl` for Linux and Windows. Shortcuts do nothing while you type in a field.
