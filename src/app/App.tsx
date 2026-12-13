@@ -1,57 +1,22 @@
-import { useEffect, useState } from "react";
-import { t } from "@/i18n";
-import { ping, type Pong } from "@/lib/commands";
-import { CommandError } from "@/lib/ipc";
+import { useState } from "react";
+import { RouterProvider, createMemoryRouter } from "react-router";
+import type { Screen } from "@/lib/settings";
+import { pathOf } from "./routes";
+import { useSettings } from "./settings-context";
+import { Shell } from "./Shell";
 
-type PingState =
-  | { status: "loading" }
-  | { status: "ready"; pong: Pong }
-  | { status: "error"; error: CommandError };
-
-/** A placeholder page until the shell (LCH-04): it shows that the backend answers. */
-export function App() {
-  const [state, setState] = useState<PingState>({ status: "loading" });
-
-  useEffect(() => {
-    let active = true;
-    ping().then(
-      (pong) => {
-        if (active) setState({ status: "ready", pong });
-      },
-      (error: unknown) => {
-        if (!active) return;
-        setState({
-          status: "error",
-          error:
-            error instanceof CommandError
-              ? error
-              : new CommandError({ kind: "internal", message: String(error) }),
-        });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-bg p-8 text-text">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("app.name")}</h1>
-      <p className="text-muted">{t("placeholder.tagline")}</p>
-      <section aria-labelledby="backend-heading" className="text-sm">
-        <h2 id="backend-heading" className="sr-only">
-          {t("placeholder.backend")}
-        </h2>
-        <p role="status" className="text-muted">
-          {state.status === "loading" && t("placeholder.pinging")}
-          {state.status === "ready" && t("placeholder.pong", { version: state.pong.version })}
-        </p>
-        {state.status === "error" && (
-          <p role="alert" className="text-danger">
-            {t("placeholder.error", { message: state.error.message })}
-          </p>
-        )}
-      </section>
-    </main>
+/** Made once, on the screen the launcher opens on: later settings changes must not reset navigation. */
+function Router({ start }: { start: Screen }) {
+  const [router] = useState(() =>
+    createMemoryRouter([{ path: "*", element: <Shell /> }], { initialEntries: [pathOf(start)] }),
   );
+  return <RouterProvider router={router} />;
+}
+
+/** Opens on the last screen once the settings are read; with no settings, on Projects. */
+export function App() {
+  const { state } = useSettings();
+  // Settings are local and arrive within milliseconds: keep the window blank rather than flash a screen.
+  if (state.status === "loading") return <div className="h-dvh bg-bg" />;
+  return <Router start={state.status === "ready" ? state.settings.lastScreen : "projects"} />;
 }

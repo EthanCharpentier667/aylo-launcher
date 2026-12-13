@@ -7,7 +7,7 @@ describe("t", () => {
   });
 
   it("fills the parameters and leaves unknown ones as they are", () => {
-    expect(t("placeholder.pong", { version: "1.2.3" })).toBe("Connected · launcher 1.2.3");
-    expect(t("placeholder.pong")).toBe("Connected · launcher {version}");
+    expect(t("nav.version", { version: "1.2.3" })).toBe("Version 1.2.3");
+    expect(t("nav.version")).toBe("Version {version}");
   });
 });
