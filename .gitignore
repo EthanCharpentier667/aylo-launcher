@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Local and secret files
+.env
+.env.*
+*.key
+*.key.pub
+.DS_Store
+*.log
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
