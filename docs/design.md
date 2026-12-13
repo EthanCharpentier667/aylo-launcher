@@ -112,6 +112,11 @@ A screen uses these, never raw colours, sizes or radii.
 
 Cmd/Ctrl+N opens it from anywhere. Esc closes it without creating anything.
 
+The templates come from the chosen engine version: the two above first, with their names, then any other the engine
+ships, named after its folder. The name becomes the folder name, so it must work on every system: none of
+`/ \ : * ? " < > |`, no leading or trailing dot, not a name Windows reserves (`CON`, `NUL`, `COM1`...), at most 100
+characters. The copy is made in a hidden folder and renamed into place: a failed creation leaves nothing.
+
 ### Installs
 
 - **Installed**: a card per version with its version, channel badge, size on disk, a *Default* star, and in the `⋯`
