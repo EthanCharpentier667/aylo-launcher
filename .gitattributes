@@ -1,0 +1,5 @@
+# Keep LF everywhere, so rustfmt and Prettier agree on every platform (Windows checks out with CRLF otherwise).
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
