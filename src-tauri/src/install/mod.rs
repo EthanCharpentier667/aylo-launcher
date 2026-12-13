@@ -178,6 +178,19 @@ pub fn engine_dir(engines: &Path, version: &str) -> PathBuf {
     engines.join(version)
 }
 
+/// The folder of `version` when it is installed: it has a readable manifest.
+///
+/// # Errors
+///
+/// [`AppError::InvalidInput`] for a version that is not SemVer, [`AppError::NotFound`] when it is not installed.
+pub fn installed_dir(engines: &Path, version: &str) -> Result<PathBuf, AppError> {
+    check_version(version)?;
+    let dir = engine_dir(engines, version);
+    manifest::read(&dir)
+        .map(|_| dir)
+        .map_err(|_| AppError::NotFound(format!("Engine {version} is not installed. Install it from Installs.")))
+}
+
 /// Checks a version string before it becomes a folder name.
 ///
 /// # Errors
