@@ -7,6 +7,7 @@ pub mod error;
 pub mod fsx;
 pub mod install;
 pub mod launch;
+pub mod logging;
 pub mod projects;
 pub mod settings;
 
