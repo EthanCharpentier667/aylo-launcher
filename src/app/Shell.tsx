@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/toast-context";
 import { InstallsPage } from "@/features/installs/InstallsPage";
 import { LearnPage } from "@/features/learn/LearnPage";
+import { FailedStarts } from "@/features/projects/FailedStarts";
 import { ProjectsPage } from "@/features/projects/ProjectsPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { t } from "@/i18n";
@@ -72,6 +73,7 @@ export function Shell() {
           <Route path="*" element={<Navigate to="/projects" replace />} />
         </Routes>
       </main>
+      <FailedStarts />
     </div>
   );
 }
