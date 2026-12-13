@@ -623,7 +623,8 @@ pub(crate) mod tests {
         sha(&fs::read(path).unwrap())
     }
 
-    /// A valid engine zip, with a link `runtime/lib/libaylo.so -> libaylo.so.2`, plus `extra` entries.
+    /// A valid engine zip, with a link `runtime/lib/libaylo.so -> libaylo.so.2` on Unix (the Windows zips have no
+    /// links, which Windows refuses), plus `extra` entries.
     pub fn engine_zip(path: &Path, manifest_version: &str, skip_file: bool, extra: &[Entry<'_>]) -> String {
         let r = root();
         let (files, manifest) = engine_entries(manifest_version);
@@ -638,7 +639,9 @@ pub(crate) mod tests {
                 .map(|(name, bytes, mode)| Entry::File(name, bytes, *mode)),
         );
         entries.push(Entry::File(&manifest_name, manifest.as_bytes(), 0o644));
-        entries.push(Entry::Link(&link_name, "libaylo.so.2"));
+        if cfg!(unix) {
+            entries.push(Entry::Link(&link_name, "libaylo.so.2"));
+        }
         for e in extra {
             entries.push(match e {
                 Entry::File(a, b, c) => Entry::File(a, b, *c),
@@ -792,6 +795,18 @@ pub(crate) mod tests {
         let zip = setup.dir.path().join("engine.zip");
         let link = format!("{}/runtime/escape", root());
         let sha = engine_zip(&zip, VERSION, false, &[Entry::Link(&link, "../../../etc/passwd")]);
+        let error = run(&setup, &zip, &sha, &sha, &AtomicBool::new(false)).unwrap_err();
+        assert_eq!(error.kind(), "invalid_package");
+        nothing_left(&setup);
+    }
+
+    #[cfg(not(unix))]
+    #[test]
+    fn refuses_links_where_they_cannot_be_made() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let link = format!("{}/runtime/lib/libaylo.so", root());
+        let sha = engine_zip(&zip, VERSION, false, &[Entry::Link(&link, "libaylo.so.2")]);
         let error = run(&setup, &zip, &sha, &sha, &AtomicBool::new(false)).unwrap_err();
         assert_eq!(error.kind(), "invalid_package");
         nothing_left(&setup);
