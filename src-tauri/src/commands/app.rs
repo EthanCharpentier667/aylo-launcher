@@ -22,3 +22,18 @@ pub fn ping() -> Result<Pong, AppError> {
         version: env!("CARGO_PKG_VERSION").to_owned(),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ping_returns_the_crate_version() {
+        let pong = ping().unwrap();
+        assert_eq!(pong.version, env!("CARGO_PKG_VERSION"));
+        assert_eq!(
+            serde_json::to_value(&pong).unwrap(),
+            serde_json::json!({ "version": pong.version })
+        );
+    }
+}

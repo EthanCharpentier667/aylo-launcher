@@ -34,3 +34,26 @@ impl Serialize for AppError {
         state.end()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn serialises_as_kind_and_message() {
+        let error = AppError::Internal("Something broke.".into());
+        let json = serde_json::to_value(&error).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({ "kind": "internal", "message": "Something broke." })
+        );
+    }
+
+    #[test]
+    fn wraps_io_errors() {
+        let error = AppError::from(std::io::Error::new(std::io::ErrorKind::NotFound, "no such file"));
+        let json = serde_json::to_value(&error).unwrap();
+        assert_eq!(json["kind"], "io");
+        assert_eq!(json["message"], "A file operation failed: no such file");
+    }
+}
