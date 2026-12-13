@@ -8,6 +8,9 @@ export const screens = [
   { screen: "settings", path: "/settings", keys: "mod+," },
 ] as const satisfies readonly { screen: Screen; path: string; keys: string }[];
 
+/** The first run's welcome, which fills the window without the sidebar. */
+export const WELCOME_PATH = "/welcome";
+
 export function pathOf(screen: Screen): string {
   return `/${screen}`;
 }

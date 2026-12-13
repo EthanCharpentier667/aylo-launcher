@@ -18,6 +18,33 @@ export const en = {
   "page.projects.title": "Projects",
   "projects.new": "New project",
   "projects.create": "Create a project",
+  "welcome.step": "Step {step} of {total}",
+  "welcome.skip": "Skip",
+  "welcome.reopen": "Show the welcome again",
+  "welcome.continue": "Continue",
+  "welcome.retry": "Retry",
+  "welcome.saveError": "The launcher could not remember that the welcome is done: {message}",
+  "welcome.hello.title": "Welcome to AYLO",
+  "welcome.hello.body":
+    "The launcher installs the engine, keeps your games in one place and opens them in the editor.",
+  "welcome.hello.start": "Get started",
+  "welcome.engine.title": "Install the engine",
+  "welcome.engine.readyTitle": "The engine is ready",
+  "welcome.engine.body":
+    "AYLO {version} ({size}) is the latest version. It downloads in the background while you go on.",
+  "welcome.engine.install": "Install {version}",
+  "welcome.engine.later": "Not now",
+  "welcome.engine.installed": "AYLO {version} is installed and ready.",
+  "welcome.engine.none":
+    "No engine version is published for this computer yet. You can still add a game you already have.",
+  "welcome.engine.offline":
+    "Installing an engine needs the internet. Connect and retry, or go on and add a game you already have.",
+  "welcome.engine.error": "The list of engine versions could not be read: {message}",
+  "welcome.project.title": "Make your first game",
+  "welcome.project.body":
+    "Start from Star Catcher, the game of the Quickstart, or add a game folder you already have.",
+  "welcome.project.create": "Create a project",
+  "welcome.project.add": "Add a folder",
   "newProject.title": "New project",
   "newProject.description": "Starts a game from a template, in a new folder.",
   "newProject.template": "Template",

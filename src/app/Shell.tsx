@@ -8,8 +8,9 @@ import { LearnPage } from "@/features/learn/LearnPage";
 import { FailedStarts } from "@/features/projects/FailedStarts";
 import { ProjectsPage } from "@/features/projects/ProjectsPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { WelcomePage } from "@/features/welcome/WelcomePage";
 import { t } from "@/i18n";
-import { screenOf, screens } from "./routes";
+import { WELCOME_PATH, screenOf, screens } from "./routes";
 import { useSettings } from "./settings-context";
 import { Sidebar } from "./Sidebar";
 import { NewProjectProvider } from "./NewProjectProvider";
@@ -37,10 +38,12 @@ function useRememberScreen() {
 /** The window: the sidebar, the current screen, and the global shortcuts. */
 export function Shell() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { state, reload } = useSettings();
   useRememberScreen();
+  // The welcome is a short path of its own: Skip leaves it, the screen shortcuts do not.
   useShortcuts(
-    screens.map(({ path, keys }) => ({
+    (pathname === WELCOME_PATH ? [] : screens).map(({ path, keys }) => ({
       keys,
       run: () => {
         void navigate(path);
@@ -50,33 +53,37 @@ export function Shell() {
 
   return (
     <NewProjectProvider>
-      <div className="flex h-dvh min-h-0 bg-bg text-text">
-        <Sidebar />
-        <main className="flex min-w-0 flex-1 flex-col">
-          {state.status === "error" && (
-            <div className="px-6 pt-4">
-              <Banner
-                tone="danger"
-                action={
-                  <Button size="sm" onClick={reload}>
-                    {t("settings.retry")}
-                  </Button>
-                }
-              >
-                {t("settings.loadError", { message: state.error.message })}
-              </Banner>
-            </div>
-          )}
-          <Routes>
-            <Route path="/projects" element={<ProjectsPage />} />
-            <Route path="/installs" element={<InstallsPage />} />
-            <Route path="/learn" element={<LearnPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/projects" replace />} />
-          </Routes>
-        </main>
-        <FailedStarts />
-      </div>
+      {pathname === WELCOME_PATH ? (
+        <WelcomePage />
+      ) : (
+        <div className="flex h-dvh min-h-0 bg-bg text-text">
+          <Sidebar />
+          <main className="flex min-w-0 flex-1 flex-col">
+            {state.status === "error" && (
+              <div className="px-6 pt-4">
+                <Banner
+                  tone="danger"
+                  action={
+                    <Button size="sm" onClick={reload}>
+                      {t("settings.retry")}
+                    </Button>
+                  }
+                >
+                  {t("settings.loadError", { message: state.error.message })}
+                </Banner>
+              </div>
+            )}
+            <Routes>
+              <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/installs" element={<InstallsPage />} />
+              <Route path="/learn" element={<LearnPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/projects" replace />} />
+            </Routes>
+          </main>
+          <FailedStarts />
+        </div>
+      )}
     </NewProjectProvider>
   );
 }
