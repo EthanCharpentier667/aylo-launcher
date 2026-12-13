@@ -13,6 +13,15 @@ pub enum AppError {
     /// The user gave a value the launcher cannot use: the message says why and what to do.
     #[error("{0}")]
     InvalidInput(String),
+    /// The network is unreachable: the message says what could not be done.
+    #[error("{0}")]
+    Offline(String),
+    /// A server refused because of too many requests: the message says when to try again.
+    #[error("{0}")]
+    RateLimited(String),
+    /// A server answered something the launcher cannot use.
+    #[error("{0}")]
+    Http(String),
     /// A bug or an unexpected state: the message says what happened.
     #[error("{0}")]
     Internal(String),
@@ -25,6 +34,9 @@ impl AppError {
         match self {
             Self::Io(_) => "io",
             Self::InvalidInput(_) => "invalid_input",
+            Self::Offline(_) => "offline",
+            Self::RateLimited(_) => "rate_limited",
+            Self::Http(_) => "http",
             Self::Internal(_) => "internal",
         }
     }
