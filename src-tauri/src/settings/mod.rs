@@ -305,6 +305,27 @@ impl SettingsStore {
 }
 
 impl SettingsStore {
+    /// What `patch` would give, checked but neither saved nor applied.
+    ///
+    /// # Errors
+    ///
+    /// [`AppError::InvalidInput`] for an invalid patch.
+    pub fn preview(&self, patch: SettingsPatch) -> Result<Settings, AppError> {
+        self.current.lock().map_err(|_| poisoned())?.apply(patch)
+    }
+
+    /// Replaces every setting, and saves.
+    ///
+    /// # Errors
+    ///
+    /// [`AppError::Io`] when saving fails; nothing changes then.
+    pub fn replace(&self, settings: Settings) -> Result<Settings, AppError> {
+        let mut current = self.current.lock().map_err(|_| poisoned())?;
+        save(&self.path, &settings)?;
+        *current = settings.clone();
+        Ok(settings)
+    }
+
     /// Sets or clears the default engine, and saves.
     ///
     /// # Errors
