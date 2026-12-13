@@ -70,6 +70,16 @@ in `package.json` (`packageManager`), Rust in `rust-toolchain.toml`.
   only checks). Prettier skips Markdown: the docs are wrapped by hand.
 - Rust checks, in `src-tauri/`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 
+## CI
+
+`.github/workflows/ci.yml` runs on every pull request and push to `main`: the job `Frontend` (lint, type-check, tests,
+format) on Linux, and the jobs `Rust` (fmt, clippy, tests) and `Build` (a debug build without bundles) on Linux, macOS
+and Windows. Dependabot proposes npm, cargo and Actions updates weekly, grouped.
+
+The branch protection of `main` should require these checks (the owner sets them): `Frontend`,
+`Rust (ubuntu-22.04)`, `Rust (macos-latest)`, `Rust (windows-latest)`, `Build (ubuntu-22.04)`, `Build (macos-latest)`,
+`Build (windows-latest)`.
+
 ## Definition of done
 
 Before calling a task finished, run the `verify` skill and report the result faithfully:
