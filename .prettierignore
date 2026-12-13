@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+dist
+coverage
+src-tauri/target
+src-tauri/gen
+.agents
+.claude
+
+# Hand-wrapped prose: Prettier would reflow the tables and lines.
+*.md
