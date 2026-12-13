@@ -1,7 +1,8 @@
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { FolderPlus, LayoutGrid, List, Search } from "lucide-react";
+import { FolderPlus, LayoutGrid, List, Plus, Search } from "lucide-react";
 import { Page } from "@/app/Page";
+import { useNewProject } from "@/app/new-project-context";
 import { useSettings } from "@/app/settings-context";
 import { useShortcuts } from "@/app/useShortcuts";
 import { Banner } from "@/components/ui/Banner";
@@ -71,6 +72,7 @@ export function ProjectsPage() {
   const jobs = useInstallJobs();
   const catalog = useCatalog("");
   const { toast } = useToast();
+  const { openNewProject } = useNewProject();
 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -194,6 +196,9 @@ export function ProjectsPage() {
           <Button icon={<FolderPlus />} onClick={addFolder}>
             {t("projects.add")}
           </Button>
+          <Button variant="primary" icon={<Plus />} onClick={openNewProject}>
+            {t("projects.new")}
+          </Button>
         </>
       }
     >
@@ -290,9 +295,14 @@ export function ProjectsPage() {
             title={t("projects.empty.title")}
             description={t("projects.empty.description")}
             actions={
-              <Button variant="primary" icon={<FolderPlus />} onClick={addFolder}>
-                {t("projects.add")}
-              </Button>
+              <>
+                <Button variant="primary" size="lg" icon={<Plus />} onClick={openNewProject}>
+                  {t("projects.create")}
+                </Button>
+                <Button size="lg" icon={<FolderPlus />} onClick={addFolder}>
+                  {t("projects.add")}
+                </Button>
+              </>
             }
           />
         )}

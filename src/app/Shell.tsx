@@ -12,6 +12,7 @@ import { t } from "@/i18n";
 import { screenOf, screens } from "./routes";
 import { useSettings } from "./settings-context";
 import { Sidebar } from "./Sidebar";
+import { NewProjectProvider } from "./NewProjectProvider";
 import { useShortcuts } from "./useShortcuts";
 
 /** Saves the screen on show, so the launcher reopens on it. */
@@ -48,32 +49,34 @@ export function Shell() {
   );
 
   return (
-    <div className="flex h-dvh min-h-0 bg-bg text-text">
-      <Sidebar />
-      <main className="flex min-w-0 flex-1 flex-col">
-        {state.status === "error" && (
-          <div className="px-6 pt-4">
-            <Banner
-              tone="danger"
-              action={
-                <Button size="sm" onClick={reload}>
-                  {t("settings.retry")}
-                </Button>
-              }
-            >
-              {t("settings.loadError", { message: state.error.message })}
-            </Banner>
-          </div>
-        )}
-        <Routes>
-          <Route path="/projects" element={<ProjectsPage />} />
-          <Route path="/installs" element={<InstallsPage />} />
-          <Route path="/learn" element={<LearnPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/projects" replace />} />
-        </Routes>
-      </main>
-      <FailedStarts />
-    </div>
+    <NewProjectProvider>
+      <div className="flex h-dvh min-h-0 bg-bg text-text">
+        <Sidebar />
+        <main className="flex min-w-0 flex-1 flex-col">
+          {state.status === "error" && (
+            <div className="px-6 pt-4">
+              <Banner
+                tone="danger"
+                action={
+                  <Button size="sm" onClick={reload}>
+                    {t("settings.retry")}
+                  </Button>
+                }
+              >
+                {t("settings.loadError", { message: state.error.message })}
+              </Banner>
+            </div>
+          )}
+          <Routes>
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/installs" element={<InstallsPage />} />
+            <Route path="/learn" element={<LearnPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/projects" replace />} />
+          </Routes>
+        </main>
+        <FailedStarts />
+      </div>
+    </NewProjectProvider>
   );
 }
