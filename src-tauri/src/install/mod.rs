@@ -529,3 +529,505 @@ fn offline(e: reqwest::Error) -> AppError {
         AppError::Http(format!("The engine could not be downloaded: {e}."))
     }
 }
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use std::io::Write;
+
+    use sha2::{Digest, Sha256};
+    use zip::write::SimpleFileOptions;
+
+    use super::*;
+    use crate::catalog::platform::{Arch, Os};
+
+    pub const VERSION: &str = "0.1.0-alpha.1";
+    pub const PLATFORM: Platform = Platform {
+        os: Os::Linux,
+        arch: Arch::X86_64,
+    };
+
+    pub fn sha(bytes: &[u8]) -> String {
+        checksums::hex(&Sha256::digest(bytes))
+    }
+
+    pub fn root() -> String {
+        format!("aylo-engine-{VERSION}-linux-x86_64")
+    }
+
+    /// One entry of a test zip.
+    pub enum Entry<'a> {
+        File(&'a str, &'a [u8], u32),
+        Dir(&'a str),
+        Link(&'a str, &'a str),
+    }
+
+    /// The files of a small but valid engine, and its manifest listing them.
+    pub fn engine_entries(manifest_version: &str) -> (Vec<(String, Vec<u8>, u32)>, String) {
+        let r = root();
+        let files: Vec<(String, Vec<u8>, u32)> = vec![
+            (
+                format!("{r}/runtime/aylo-runtime"),
+                b"#!/bin/sh\necho runtime\n".to_vec(),
+                0o755,
+            ),
+            (
+                format!("{r}/editor/aylo-editor"),
+                b"#!/bin/sh\necho editor\n".to_vec(),
+                0o755,
+            ),
+            (format!("{r}/runtime/lib/libaylo.so.2"), b"library".to_vec(), 0o644),
+            (
+                format!("{r}/templates/game/project.luau"),
+                b"return {}\n".to_vec(),
+                0o644,
+            ),
+            (format!("{r}/VERSION"), manifest_version.as_bytes().to_vec(), 0o644),
+        ];
+        let listed: Vec<String> = files
+            .iter()
+            .map(|(path, bytes, _)| {
+                format!(
+                    r#"{{ "path": "{}", "sha256": "{}" }}"#,
+                    path.strip_prefix(&format!("{r}/")).unwrap(),
+                    sha(bytes)
+                )
+            })
+            .collect();
+        let manifest = format!(
+            r#"{{ "name": "aylo-engine", "version": "{manifest_version}", "base_version": "{manifest_version}",
+                "commit": "bb098787", "platform": "linux", "arch": "x86_64", "files": [{}] }}"#,
+            listed.join(", ")
+        );
+        (files, manifest)
+    }
+
+    pub fn write_zip(path: &Path, entries: &[Entry<'_>]) -> String {
+        let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
+        for entry in entries {
+            match entry {
+                Entry::File(name, bytes, mode) => {
+                    writer
+                        .start_file(*name, SimpleFileOptions::default().unix_permissions(*mode))
+                        .unwrap();
+                    writer.write_all(bytes).unwrap();
+                }
+                Entry::Dir(name) => writer.add_directory(*name, SimpleFileOptions::default()).unwrap(),
+                Entry::Link(name, target) => {
+                    writer
+                        .add_symlink(*name, *target, SimpleFileOptions::default())
+                        .unwrap();
+                }
+            }
+        }
+        writer.finish().unwrap();
+        sha(&fs::read(path).unwrap())
+    }
+
+    /// A valid engine zip, with a link `runtime/lib/libaylo.so -> libaylo.so.2`, plus `extra` entries.
+    pub fn engine_zip(path: &Path, manifest_version: &str, skip_file: bool, extra: &[Entry<'_>]) -> String {
+        let r = root();
+        let (files, manifest) = engine_entries(manifest_version);
+        let manifest_name = format!("{r}/manifest.json");
+        let link_name = format!("{r}/runtime/lib/libaylo.so");
+        let tools = format!("{r}/tools/");
+        let mut entries: Vec<Entry<'_>> = vec![Entry::Dir(&tools)];
+        entries.extend(
+            files
+                .iter()
+                .skip(usize::from(skip_file))
+                .map(|(name, bytes, mode)| Entry::File(name, bytes, *mode)),
+        );
+        entries.push(Entry::File(&manifest_name, manifest.as_bytes(), 0o644));
+        entries.push(Entry::Link(&link_name, "libaylo.so.2"));
+        for e in extra {
+            entries.push(match e {
+                Entry::File(a, b, c) => Entry::File(a, b, *c),
+                Entry::Dir(a) => Entry::Dir(a),
+                Entry::Link(a, b) => Entry::Link(a, b),
+            });
+        }
+        write_zip(path, &entries)
+    }
+
+    pub struct Setup {
+        pub dir: tempfile::TempDir,
+        pub plan: InstallPlan,
+    }
+
+    pub fn setup() -> Setup {
+        let dir = tempfile::tempdir().unwrap();
+        let plan = InstallPlan {
+            version: VERSION.into(),
+            asset: EngineAsset {
+                name: format!("{}.zip", root()),
+                url: "https://example.invalid/engine.zip".into(),
+                size: 1,
+                checksums_url: "https://example.invalid/SHA256SUMS".into(),
+            },
+            platform: PLATFORM,
+            engines: dir.path().join("engines"),
+            downloads: dir.path().join("downloads"),
+        };
+        Setup { dir, plan }
+    }
+
+    fn nothing_left(setup: &Setup) {
+        let names: Vec<String> = fs::read_dir(&setup.plan.engines)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .collect()
+            })
+            .unwrap_or_default();
+        assert_eq!(names, Vec::<String>::new(), "the engines folder is left empty");
+    }
+
+    fn run(
+        setup: &Setup,
+        zip: &Path,
+        sha: &str,
+        expected: &str,
+        cancel: &AtomicBool,
+    ) -> Result<InstalledEngine, AppError> {
+        install_from_zip(&setup.plan, zip, sha, expected, cancel, &|_| {})
+    }
+
+    #[test]
+    fn installs_a_valid_engine() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let sha = engine_zip(&zip, VERSION, false, &[]);
+        let events = Mutex::new(Vec::new());
+
+        let engine = install_from_zip(&setup.plan, &zip, &sha, &sha, &AtomicBool::new(false), &|e| {
+            events.lock().unwrap().push(e);
+        })
+        .unwrap();
+
+        let target = setup.plan.engines.join(VERSION);
+        assert_eq!(engine.version, VERSION);
+        assert_eq!(engine.path, target);
+        assert_eq!(engine.commit.as_deref(), Some("bb098787"));
+        assert!(engine.size_bytes > 0);
+        assert!(target.join("runtime").join("aylo-runtime").is_file());
+        let leftovers: Vec<_> = fs::read_dir(&setup.plan.engines).unwrap().flatten().collect();
+        assert_eq!(leftovers.len(), 1, "only the installed version remains");
+
+        let events = events.into_inner().unwrap();
+        assert!(matches!(events.first(), Some(InstallEvent::Verifying)));
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, InstallEvent::Extracting { done, total } if done == total))
+        );
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, InstallEvent::Checking { done: 5, total: 5 }))
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn keeps_unix_modes_and_symbolic_links() {
+        use std::os::unix::fs::PermissionsExt;
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let sha = engine_zip(&zip, VERSION, false, &[]);
+        run(&setup, &zip, &sha, &sha, &AtomicBool::new(false)).unwrap();
+
+        let target = setup.plan.engines.join(VERSION);
+        let mode = fs::metadata(target.join("runtime").join("aylo-runtime"))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o755);
+        let link = target.join("runtime").join("lib").join("libaylo.so");
+        assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert_eq!(fs::read_link(&link).unwrap(), Path::new("libaylo.so.2"));
+        assert_eq!(fs::read(&link).unwrap(), b"library");
+    }
+
+    #[test]
+    fn refuses_a_wrong_checksum_and_leaves_nothing() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let sha = engine_zip(&zip, VERSION, false, &[]);
+        let error = run(&setup, &zip, &sha, &"0".repeat(64), &AtomicBool::new(false)).unwrap_err();
+        assert_eq!(error.kind(), "checksum");
+        assert!(!setup.plan.engines.join(VERSION).exists());
+    }
+
+    #[test]
+    fn refuses_a_zip_slip_and_leaves_nothing() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let evil = format!("{}/../../evil.sh", root());
+        let sha = engine_zip(&zip, VERSION, false, &[Entry::File(&evil, b"rm -rf ~", 0o755)]);
+        let error = run(&setup, &zip, &sha, &sha, &AtomicBool::new(false)).unwrap_err();
+        assert_eq!(error.kind(), "invalid_package");
+        assert!(!setup.dir.path().join("evil.sh").exists());
+        nothing_left(&setup);
+    }
+
+    #[test]
+    fn refuses_an_entry_outside_the_engine_folder() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let sha = engine_zip(&zip, VERSION, false, &[Entry::File("stray.txt", b"x", 0o644)]);
+        assert_eq!(
+            run(&setup, &zip, &sha, &sha, &AtomicBool::new(false))
+                .unwrap_err()
+                .kind(),
+            "invalid_package"
+        );
+        nothing_left(&setup);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_a_link_leaving_the_engine_folder() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let link = format!("{}/runtime/escape", root());
+        let sha = engine_zip(&zip, VERSION, false, &[Entry::Link(&link, "../../../etc/passwd")]);
+        let error = run(&setup, &zip, &sha, &sha, &AtomicBool::new(false)).unwrap_err();
+        assert_eq!(error.kind(), "invalid_package");
+        nothing_left(&setup);
+    }
+
+    #[test]
+    fn refuses_an_engine_missing_a_file_of_its_manifest() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let sha = engine_zip(&zip, VERSION, true, &[]);
+        let error = run(&setup, &zip, &sha, &sha, &AtomicBool::new(false)).unwrap_err();
+        assert_eq!(error.kind(), "invalid_package");
+        assert!(error.to_string().contains("runtime/aylo-runtime"), "{error}");
+        nothing_left(&setup);
+    }
+
+    #[test]
+    fn refuses_a_damaged_file() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let r = root();
+        let (files, manifest) = engine_entries(VERSION);
+        let manifest_name = format!("{r}/manifest.json");
+        let mut entries: Vec<Entry<'_>> = files
+            .iter()
+            .map(|(name, bytes, mode)| {
+                if name.ends_with("VERSION") {
+                    Entry::File(name, b"tampered", *mode)
+                } else {
+                    Entry::File(name, bytes, *mode)
+                }
+            })
+            .collect();
+        entries.push(Entry::File(&manifest_name, manifest.as_bytes(), 0o644));
+        let sha = write_zip(&zip, &entries);
+        assert_eq!(
+            run(&setup, &zip, &sha, &sha, &AtomicBool::new(false))
+                .unwrap_err()
+                .kind(),
+            "checksum"
+        );
+        nothing_left(&setup);
+    }
+
+    #[test]
+    fn refuses_a_manifest_of_another_version() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let sha = engine_zip(&zip, "0.9.0", false, &[]);
+        let error = run(&setup, &zip, &sha, &sha, &AtomicBool::new(false)).unwrap_err();
+        assert!(error.to_string().contains("version 0.9.0"), "{error}");
+        nothing_left(&setup);
+    }
+
+    #[test]
+    fn cancel_mid_extract_leaves_nothing() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let sha = engine_zip(&zip, VERSION, false, &[]);
+        let cancel = AtomicBool::new(false);
+        let result = install_from_zip(&setup.plan, &zip, &sha, &sha, &cancel, &|event| {
+            if matches!(event, InstallEvent::Extracting { .. }) {
+                cancel.store(true, Ordering::Relaxed);
+            }
+        });
+        assert_eq!(result.unwrap_err().kind(), "cancelled");
+        nothing_left(&setup);
+    }
+
+    #[test]
+    fn refuses_to_install_twice() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let sha = engine_zip(&zip, VERSION, false, &[]);
+        run(&setup, &zip, &sha, &sha, &AtomicBool::new(false)).unwrap();
+        assert_eq!(
+            run(&setup, &zip, &sha, &sha, &AtomicBool::new(false))
+                .unwrap_err()
+                .kind(),
+            "conflict"
+        );
+    }
+
+    #[test]
+    fn lists_and_uninstalls_engines() {
+        let setup = setup();
+        let zip = setup.dir.path().join("engine.zip");
+        let sha = engine_zip(&zip, VERSION, false, &[]);
+        run(&setup, &zip, &sha, &sha, &AtomicBool::new(false)).unwrap();
+        fs::create_dir_all(setup.plan.engines.join("not-an-engine")).unwrap();
+        fs::create_dir_all(setup.plan.engines.join(".installing-x")).unwrap();
+
+        let listed = list_installed(&setup.plan.engines);
+        assert_eq!(listed.iter().map(|e| e.version.as_str()).collect::<Vec<_>>(), [VERSION]);
+
+        uninstall(&setup.plan.engines, VERSION).unwrap();
+        assert_eq!(list_installed(&setup.plan.engines), []);
+        assert_eq!(uninstall(&setup.plan.engines, VERSION).unwrap_err().kind(), "not_found");
+        assert_eq!(
+            uninstall(&setup.plan.engines, "../x").unwrap_err().kind(),
+            "invalid_input"
+        );
+    }
+
+    #[test]
+    fn the_next_start_cleans_an_interrupted_install() {
+        let setup = setup();
+        let engines = &setup.plan.engines;
+        let downloads = &setup.plan.downloads;
+        fs::create_dir_all(engines.join(".installing-0.1.0-123-0").join("deep")).unwrap();
+        fs::create_dir_all(engines.join(".removing-0.0.9-123")).unwrap();
+        fs::create_dir_all(engines.join("0.1.0")).unwrap();
+        fs::create_dir_all(downloads).unwrap();
+        fs::write(downloads.join("aylo-engine-0.1.0-linux-x86_64.zip.part"), b"half").unwrap();
+        fs::write(downloads.join("keep.txt"), b"x").unwrap();
+
+        clean_leftovers(engines, downloads);
+
+        let left = |dir: &Path| {
+            let mut names: Vec<String> = fs::read_dir(dir)
+                .unwrap()
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect();
+            names.sort();
+            names
+        };
+        assert_eq!(left(engines), ["0.1.0"]);
+        assert_eq!(left(downloads), ["keep.txt"]);
+    }
+
+    #[test]
+    fn one_install_per_version_at_a_time() {
+        let manager = InstallManager::default();
+        let first = manager.begin("0.1.0").unwrap();
+        assert_eq!(manager.begin("0.1.0").err().map(|e| e.kind()), Some("conflict"));
+        let _other = manager.begin("0.2.0").unwrap();
+        assert_eq!(manager.running(), ["0.1.0", "0.2.0"]);
+
+        manager.cancel("0.1.0").unwrap();
+        assert!(first.cancel.load(Ordering::Relaxed));
+        drop(first);
+        assert!(!manager.is_installing("0.1.0"));
+        assert_eq!(manager.cancel("0.1.0").unwrap_err().kind(), "not_found");
+    }
+
+    /// Downloads and installs the newest real engine for this machine. Not run by default (no network in tests):
+    /// `cargo test installs_the_real_engine -- --ignored`.
+    #[test]
+    #[ignore = "uses the network and downloads an engine"]
+    fn installs_the_real_engine() {
+        use crate::catalog::CatalogService;
+        use crate::settings::Channels;
+
+        let dir = tempfile::tempdir().unwrap();
+        let service = CatalogService::new(dir.path()).unwrap();
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let catalog = runtime
+            .block_on(service.get(
+                true,
+                Channels {
+                    preview: true,
+                    nightly: true,
+                },
+            ))
+            .unwrap();
+        let release = catalog
+            .releases
+            .into_iter()
+            .find(|r| r.asset.is_some())
+            .expect("a version for this machine");
+        let plan = InstallPlan {
+            version: release.version.clone(),
+            asset: release.asset.unwrap(),
+            platform: Platform::current().unwrap(),
+            engines: dir.path().join("engines"),
+            downloads: dir.path().join("downloads"),
+        };
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let sink = events.clone();
+        let engine = runtime
+            .block_on(install(
+                plan,
+                service.client(),
+                Arc::new(AtomicBool::new(false)),
+                Arc::new(move |e| sink.lock().unwrap().push(e)),
+            ))
+            .unwrap();
+
+        assert_eq!(engine.version, release.version);
+        let exe = if cfg!(windows) {
+            "aylo-runtime.exe"
+        } else {
+            "aylo-runtime"
+        };
+        assert!(engine.path.join("runtime").join(exe).is_file());
+        assert!(
+            engine
+                .path
+                .join("templates")
+                .join("game")
+                .join("project.luau")
+                .is_file()
+        );
+        assert!(
+            !dir.path()
+                .join("downloads")
+                .join(format!("{}.part", release.version))
+                .exists()
+        );
+        let events = events.lock().unwrap();
+        assert!(events.iter().any(|e| matches!(e, InstallEvent::Downloading { .. })));
+        eprintln!(
+            "installed {} ({} bytes), {} events",
+            engine.version,
+            engine.size_bytes,
+            events.len()
+        );
+    }
+
+    #[test]
+    fn sizes_read_well() {
+        assert_eq!(human_size(512), "512 bytes");
+        assert_eq!(human_size(115_000_000), "115 MB");
+        assert_eq!(human_size(2_400_000_000), "2 GB");
+    }
+
+    #[test]
+    fn refuses_when_the_disk_is_too_small() {
+        let dir = tempfile::tempdir().unwrap();
+        let error = check_space(dir.path(), u64::MAX, "Installing 0.1.0").unwrap_err();
+        assert_eq!(error.kind(), "no_space");
+        assert!(error.to_string().starts_with("Installing 0.1.0 needs about"));
+        check_space(dir.path(), 1, "Installing 0.1.0").unwrap();
+    }
+}

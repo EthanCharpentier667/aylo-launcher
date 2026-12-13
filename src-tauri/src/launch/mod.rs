@@ -35,3 +35,21 @@ impl RunningEngines {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_running_processes_per_version() {
+        let running = RunningEngines::default();
+        assert!(!running.is_running("0.1.0"));
+        running.started("0.1.0");
+        running.started("0.1.0");
+        running.exited("0.1.0");
+        assert!(running.is_running("0.1.0"));
+        running.exited("0.1.0");
+        running.exited("0.1.0");
+        assert!(!running.is_running("0.1.0"));
+    }
+}
