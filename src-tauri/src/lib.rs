@@ -83,6 +83,10 @@ pub fn run() {
             commands::projects::list_templates,
             commands::projects::create_project,
             commands::projects::check_project_name,
+            commands::launch::open_in_editor,
+            commands::launch::run_game,
+            commands::launch::running_processes,
+            commands::launch::reveal_in_folder,
         ])
         .run(tauri::generate_context!())
         .expect("the AYLO Launcher failed to start");
