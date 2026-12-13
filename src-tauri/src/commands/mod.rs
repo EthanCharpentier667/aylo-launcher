@@ -2,4 +2,5 @@
 //! Each one returns `Result<T, AppError>` and is registered in `lib.rs`.
 
 pub mod app;
+pub mod catalog;
 pub mod settings;
