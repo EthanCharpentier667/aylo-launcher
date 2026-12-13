@@ -17,6 +17,7 @@ const fresh: Settings = {
   defaultEngine: null,
   projectsView: "grid",
   projectsSort: "recent",
+  installUpdatesOnQuit: true,
 };
 
 interface Backend {

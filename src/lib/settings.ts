@@ -24,6 +24,8 @@ export interface Settings {
   defaultEngine: string | null;
   projectsView: ProjectsView;
   projectsSort: ProjectsSort;
+  /** Installs a downloaded launcher update when the launcher quits. */
+  installUpdatesOnQuit: boolean;
 }
 
 export type ProjectsView = "grid" | "list";

@@ -17,6 +17,7 @@ const base: Settings = {
   defaultEngine: "0.2.0",
   projectsView: "grid",
   projectsSort: "recent",
+  installUpdatesOnQuit: true,
 };
 
 function backend(installed: string[] = ["0.2.0", "0.1.0"]) {

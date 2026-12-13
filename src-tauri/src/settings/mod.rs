@@ -81,6 +81,8 @@ pub struct Settings {
     pub default_engine: Option<String>,
     pub projects_view: ProjectsView,
     pub projects_sort: ProjectsSort,
+    /// Installs a downloaded launcher update when the launcher quits.
+    pub install_updates_on_quit: bool,
 }
 
 impl Default for Settings {
@@ -96,6 +98,7 @@ impl Default for Settings {
             default_engine: None,
             projects_view: ProjectsView::Grid,
             projects_sort: ProjectsSort::Recent,
+            install_updates_on_quit: true,
         }
     }
 }
@@ -114,6 +117,7 @@ pub struct SettingsPatch {
     pub first_run_done: Option<bool>,
     pub projects_view: Option<ProjectsView>,
     pub projects_sort: Option<ProjectsSort>,
+    pub install_updates_on_quit: Option<bool>,
 }
 
 /// Tells a field set to `null` (`Some(None)`) from a missing one (`None`).
@@ -166,6 +170,9 @@ impl Settings {
         }
         if let Some(sort) = patch.projects_sort {
             next.projects_sort = sort;
+        }
+        if let Some(on) = patch.install_updates_on_quit {
+            next.install_updates_on_quit = on;
         }
         Ok(next)
     }

@@ -22,6 +22,7 @@ const settings: Settings = {
   defaultEngine: "0.1.0",
   projectsView: "grid",
   projectsSort: "recent",
+  installUpdatesOnQuit: true,
 };
 
 function project(name: string, extra: Partial<ProjectEntry> = {}): ProjectEntry {

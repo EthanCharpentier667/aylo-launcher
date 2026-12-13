@@ -17,6 +17,7 @@ const settings: Settings = {
   defaultEngine: "0.2.0",
   projectsView: "grid",
   projectsSort: "recent",
+  installUpdatesOnQuit: true,
 };
 
 function backend(hasManual: boolean) {

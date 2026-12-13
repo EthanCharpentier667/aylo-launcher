@@ -14,6 +14,7 @@ const defaults: Settings = {
   defaultEngine: null,
   projectsView: "grid",
   projectsSort: "recent",
+  installUpdatesOnQuit: true,
 };
 
 describe("settings", () => {

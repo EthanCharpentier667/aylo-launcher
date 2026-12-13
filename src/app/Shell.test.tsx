@@ -18,6 +18,7 @@ const defaults: Settings = {
   defaultEngine: null,
   projectsView: "grid",
   projectsSort: "recent",
+  installUpdatesOnQuit: true,
 };
 
 function backend(settings: Partial<Settings> = {}, failSettings = false) {
