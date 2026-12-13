@@ -1,1 +1,3 @@
-//! Engine releases: the GitHub Releases API, channels, the assets for this OS and the offline cache (LCH-06).
+//! Engine releases (LCH-06).
+
+pub mod platform;
