@@ -10,6 +10,9 @@ pub enum AppError {
     /// The file system refused an operation.
     #[error("A file operation failed: {0}")]
     Io(#[from] std::io::Error),
+    /// The user gave a value the launcher cannot use: the message says why and what to do.
+    #[error("{0}")]
+    InvalidInput(String),
     /// A bug or an unexpected state: the message says what happened.
     #[error("{0}")]
     Internal(String),
@@ -21,6 +24,7 @@ impl AppError {
     pub fn kind(&self) -> &'static str {
         match self {
             Self::Io(_) => "io",
+            Self::InvalidInput(_) => "invalid_input",
             Self::Internal(_) => "internal",
         }
     }

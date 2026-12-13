@@ -4,6 +4,7 @@
 pub mod catalog;
 pub mod commands;
 pub mod error;
+pub mod fsx;
 pub mod install;
 pub mod launch;
 pub mod projects;

@@ -1,7 +1,7 @@
 import { invoke, type InvokeArgs } from "@tauri-apps/api/core";
 
 /** The stable kinds of `AppError`; keep in step with `src-tauri/src/error.rs`. */
-export type AppErrorKind = "io" | "internal";
+export type AppErrorKind = "io" | "invalid_input" | "internal";
 
 /** An error as every command returns it: `{ kind, message }`. */
 export interface AppError {
