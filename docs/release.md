@@ -49,6 +49,15 @@ With real certificates, add them as secrets and to the `tauri-action` step; noth
 `src-tauri/tauri.release.conf.json` turns on `createUpdaterArtifacts`, which needs the private key, so only the
 release workflow passes it (`--config`). A local `pnpm tauri build` makes bundles without update signatures.
 
+## Download page
+
+[tanouminou.com/launcher](https://tanouminou.com/launcher/) is a page of the owner's portfolio
+(`EthanCharpentier667/museum-portfolio`, deployed by its own CI). It reads the latest release from the GitHub API in
+the browser and offers the installer for the visitor's system, so a new release needs nothing there. It finds the
+files by the end of their names (`_aarch64.dmg`, `_x64.dmg`, `_x64-setup.exe`, `_amd64.AppImage`, `_amd64.deb`):
+renaming the bundles means updating `lib/launcher.ts` in the portfolio. GitHub Releases stays the only update
+endpoint (D9); there is no mirror.
+
 ## If something fails
 
 - A failed job leaves a partial draft: delete the draft and the tag, fix, and tag again.
