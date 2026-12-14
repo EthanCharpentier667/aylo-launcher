@@ -3,14 +3,21 @@
 The desktop app to get started with the [AYLO Engine](https://github.com/EthanCharpentier667/Aylo-Engine): install
 engine versions, create and open your games, and start the editor, in a few clicks.
 
-> Status: in development. The v1 plan is in [`docs/plan.md`](docs/plan.md), and its tasks are the issues of this
-> repository.
+![The projects screen: six games as cards, each with its engine version and when it was last opened](docs/screenshots/projects.png)
 
 ## Installing
 
 Download the file for your system from the latest [release](https://github.com/EthanCharpentier667/aylo-launcher/releases/latest):
-the `.dmg` on macOS, the `-setup.exe` on Windows, the `.AppImage` or the `.deb` on Linux. The launcher then updates
-itself.
+
+| System | File |
+|---|---|
+| macOS (Apple silicon) | `AYLO.Launcher_<version>_aarch64.dmg` |
+| macOS (Intel) | `AYLO.Launcher_<version>_x64.dmg` |
+| Windows (64-bit) | `AYLO.Launcher_<version>_x64-setup.exe` |
+| Linux (64-bit) | `AYLO.Launcher_<version>_amd64.AppImage`, or the `.deb` on Debian and Ubuntu |
+
+The launcher then updates itself: it checks for a new version at start and every few hours, and installs it when you
+quit, or at once from *Settings > Updates*.
 
 The builds are not signed with an Apple or a Microsoft certificate yet, so the first start asks for a confirmation:
 
@@ -23,6 +30,34 @@ The builds are not signed with an Apple or a Microsoft certificate yet, so the f
 Updates are signed with the launcher's own key and checked before they install. How releases are made:
 [`docs/release.md`](docs/release.md).
 
+## First steps
+
+1. **Start the launcher.** The welcome installs the latest engine for you, in a few clicks. You can skip it and come
+   back to it from *Settings*.
+2. **Create a game.** *New project* (Ctrl+N, or Cmd+N on macOS): pick a template, *Empty game* or the *Star Catcher*
+   game of the manual's Quickstart, give it a name, and *Create*. The editor opens on it.
+3. **Open it again later** from *Projects*: *Open* starts the editor, and the `⋯` menu has *Run game*, *Show in
+   folder* and *Change engine version*. *Add folder* adds a game you already have.
+4. **Manage engine versions** in *Installs*: install, uninstall, and choose the default for new games. Preview and
+   nightly builds appear once you turn their channel on in *Settings*.
+5. **Learn** opens the engine's manual, online, or offline from the installed engine.
+
+![The installs screen: the installed engine version, marked as the default](docs/screenshots/installs.png)
+
+Your games stay yours: the launcher writes into a game folder only when it creates it, and *Remove from list* only
+forgets a game, it never deletes its folder.
+
+## Known limits
+
+- The builds are not signed by Apple or Microsoft yet (see above).
+- Windows and Linux builds are 64-bit Intel and AMD (x86_64) only.
+- The interface is in English only.
+- The AYLO Engine itself is in alpha: its versions, and what the launcher can do with them, change quickly.
+
+Found a bug? [Open an issue](https://github.com/EthanCharpentier667/aylo-launcher/issues/new/choose) with your system,
+the launcher version (at the bottom of the sidebar) and the steps. *Settings > Advanced > Open the logs folder* shows
+the logs.
+
 ## Develop
 
 Needs Node 24.15 or later (`.nvmrc`), pnpm, Rust (`rust-toolchain.toml`) and the
@@ -34,15 +69,6 @@ pnpm tauri dev
 ```
 
 The checks are listed in [`AGENTS.md`](AGENTS.md#commands).
-
-## What it does (v1)
-
-- **Engine versions**: browse the stable, preview and nightly builds, install them with one click (checked, and
-  cancellable), and choose your default.
-- **Projects**: create a game from a template, add an existing folder, find it again, and open it in the editor or run
-  it.
-- **Learn**: the manual, online or offline, and the Quickstart game.
-- **Updates itself**, on Linux, macOS and Windows.
 
 ## Docs
 
