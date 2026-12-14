@@ -233,6 +233,15 @@ in.
 - **Error text** says what failed and why, and how to fix it, in plain words. *Copy details* puts the technical part
   in the clipboard for a bug report.
 
+## Speed
+
+- **Cold start under 1.5 s**, from the process start to the first screen painted. The launcher logs it once per run
+  ("the first screen shows", in milliseconds). Measured on a release build on an Apple silicon Mac: 0.5 to 0.7 s;
+  the very first start of a freshly built binary takes 1.6 s, of which about 1 s is macOS checking the new binary
+  before the launcher's code runs.
+- **50 projects or more** stay smooth: the grid skips the work for the cards off screen (`content-visibility`), and
+  search and sort run on the list in memory, with no request per keystroke.
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
