@@ -1,6 +1,9 @@
 //! Commands about the launcher itself.
 
 use std::path::PathBuf;
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Runtime, State};
@@ -59,6 +62,30 @@ pub async fn pick_folder<R: Runtime>(
                 .map_err(|e| AppError::Internal(format!("The chosen folder cannot be used: {e}.")))
         })
         .transpose()
+}
+
+static STARTED: OnceLock<Instant> = OnceLock::new();
+static READY: AtomicBool = AtomicBool::new(false);
+
+/// Remembers when the process started, to log how long the first screen takes.
+pub fn mark_start() {
+    let _ = STARTED.set(Instant::now());
+}
+
+/// The time since [`mark_start`] the first time it is asked, then `None`: a reload of the webview is not a start.
+fn first_ready() -> Option<Duration> {
+    if READY.swap(true, Ordering::SeqCst) {
+        return None;
+    }
+    STARTED.get().map(Instant::elapsed)
+}
+
+/// Called by the webview once its first screen shows: logs the cold start time (the target is under 1.5 s).
+#[tauri::command]
+pub fn app_ready() {
+    if let Some(elapsed) = first_ready() {
+        tracing::info!(ms = elapsed.as_millis(), "the first screen shows");
+    }
 }
 
 #[cfg(test)]

@@ -31,6 +31,7 @@ use crate::updater::UpdateService;
 /// If Tauri cannot start: there is no window yet to show the error in.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    commands::app::mark_start();
     #[allow(clippy::expect_used)]
     tauri::Builder::default()
         // Restores the window's size, position and maximised state, and saves them on close.
@@ -70,6 +71,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::ping,
+            commands::app::app_ready,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::get_app_paths,
