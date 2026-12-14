@@ -1,6 +1,6 @@
 [package]
 name = "aylo-launcher"
-version = "1.0.0"
+version = "1.0.1"
 description = "Installs the AYLO Engine, creates and opens game projects, and starts the editor."
 authors = ["AYLO"]
 license = "MIT"
