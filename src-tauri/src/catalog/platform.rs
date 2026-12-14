@@ -148,6 +148,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_intel_build_under_rosetta_uses_the_arm64_engine() {
+        assert_eq!(host_arch("x86_64", true), Some(Arch::Arm64));
+        assert_eq!(host_arch("x86_64", false), Some(Arch::X86_64));
+        assert_eq!(host_arch("aarch64", false), Some(Arch::Arm64));
+        assert_eq!(host_arch("riscv64", false), None);
+    }
+
+    #[test]
     fn the_current_platform_is_known_on_the_supported_targets() {
         if cfg!(any(target_os = "linux", target_os = "macos", target_os = "windows"))
             && cfg!(any(target_arch = "x86_64", target_arch = "aarch64"))
