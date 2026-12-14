@@ -1,6 +1,8 @@
 //! The OS and CPU names the engine's assets use (`docs/engine-contract.md`, Assets of a release).
 
 use std::fmt;
+use std::process::Command;
+use std::sync::OnceLock;
 
 use serde::Serialize;
 
@@ -66,6 +68,29 @@ impl Arch {
     }
 }
 
+/// The CPU of the machine: the one the launcher was built for, except for an Intel build that macOS runs on Apple
+/// silicon through Rosetta, where the machine is ARM64 and its engine builds are the ones to use.
+fn host_arch(built_for: &str, translated: bool) -> Option<Arch> {
+    match built_for {
+        "x86_64" if translated => Some(Arch::Arm64),
+        "x86_64" => Some(Arch::X86_64),
+        "aarch64" => Some(Arch::Arm64),
+        _ => None,
+    }
+}
+
+/// Whether macOS runs this process through Rosetta (`sysctl.proc_translated` is 1). Asked once per run.
+fn translated_by_rosetta() -> bool {
+    static TRANSLATED: OnceLock<bool> = OnceLock::new();
+    *TRANSLATED.get_or_init(|| {
+        cfg!(all(target_os = "macos", target_arch = "x86_64"))
+            && Command::new("sysctl")
+                .args(["-n", "sysctl.proc_translated"])
+                .output()
+                .is_ok_and(|out| out.status.success() && out.stdout.trim_ascii() == b"1")
+    })
+}
+
 impl Platform {
     /// The machine the launcher runs on, or `None` for one the engine never targets.
     #[must_use]
@@ -76,11 +101,7 @@ impl Platform {
             "windows" => Os::Windows,
             _ => return None,
         };
-        let arch = match std::env::consts::ARCH {
-            "x86_64" => Arch::X86_64,
-            "aarch64" => Arch::Arm64,
-            _ => return None,
-        };
+        let arch = host_arch(std::env::consts::ARCH, os == Os::Macos && translated_by_rosetta())?;
         Some(Self { os, arch })
     }
 
