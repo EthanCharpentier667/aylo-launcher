@@ -10,6 +10,11 @@ export function ping(): Promise<Pong> {
   return call<Pong>("ping");
 }
 
+/** Tells the backend the first screen shows, so it logs how long the start took. */
+export function appReady(): Promise<void> {
+  return call<undefined>("app_ready");
+}
+
 /** Asks for a folder with the system's picker. Resolves with `null` when the user cancels. */
 export function pickFolder(title: string, start?: string): Promise<string | null> {
   return call<string | null>("pick_folder", { title, start: start ?? null });
