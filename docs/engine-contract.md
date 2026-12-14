@@ -32,7 +32,8 @@ the real answer of December 2026); update them when the shape changes.
 | `SHA256SUMS` | One line per zip, `<sha256>  <file name>`, in the format of `sha256sum` |
 
 Pick the zip of the current OS and CPU. If a release has none for this machine, show it as unavailable, with the
-reason, instead of hiding it.
+reason, instead of hiding it. The CPU is the machine's, not the launcher's build: an Intel build of the launcher that
+macOS runs through Rosetta on Apple silicon picks `macos-arm64`.
 
 ## Inside the zip
 
