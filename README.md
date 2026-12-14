@@ -7,7 +7,8 @@ engine versions, create and open your games, and start the editor, in a few clic
 
 ## Installing
 
-Download the file for your system from the latest [release](https://github.com/EthanCharpentier667/aylo-launcher/releases/latest):
+The [download page](https://tanouminou.com/launcher/) offers the file for your system. Or pick it from the latest
+[release](https://github.com/EthanCharpentier667/aylo-launcher/releases/latest):
 
 | System | File |
 |---|---|
