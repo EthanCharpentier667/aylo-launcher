@@ -101,6 +101,13 @@ mod tests {
             serde_json::json!({ "version": pong.version })
         );
     }
+
+    #[test]
+    fn only_the_first_screen_counts() {
+        mark_start();
+        assert!(first_ready().is_some());
+        assert!(first_ready().is_none());
+    }
 }
 
 /// Opens a web page (an `https` link) in the default browser.
