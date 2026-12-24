@@ -116,8 +116,8 @@ A screen uses these, never raw colours, sizes or radii.
 
 ### New project (dialog)
 
-1. **Template**: cards with a short description, *Empty game* (`templates/game`) and *Star Catcher, the Quickstart
-   game* (`templates/star_catcher`).
+1. **Template**: cards with a short description, *Empty game* (`templates/game`), *Star Catcher, the Quickstart
+   game* (`templates/star_catcher`) and *Atelier*, the 3D demo (`templates/atelier`), when the engine version has it.
 2. **Name** and **location**. The location defaults to the projects folder of the settings, and the full path is shown
    live. The name is checked as you type: an empty name, or a folder that already exists, is an error.
 3. **Engine version**: the default install. If none is installed, the dialog offers to install the latest one first.
