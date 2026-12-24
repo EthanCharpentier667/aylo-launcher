@@ -31,7 +31,7 @@ pub struct TemplateInfo {
 }
 
 /// The templates the launcher knows, in the order it shows them, with their name and description.
-const KNOWN: [(&str, &str, &str); 2] = [
+const KNOWN: [(&str, &str, &str); 3] = [
     (
         "game",
         "Empty game",
@@ -41,6 +41,11 @@ const KNOWN: [(&str, &str, &str); 2] = [
         "star_catcher",
         "Star Catcher",
         "The Quickstart game of the manual: catch the falling stars, then make it yours.",
+    ),
+    (
+        "atelier",
+        "Atelier",
+        "The 3D demo: walk a wooden mannequin around a painter's studio, and paint it.",
     ),
 ];
 
@@ -253,11 +258,11 @@ fn copy_link(source: &Path, dest: &Path) -> Result<(), AppError> {
 mod tests {
     use super::*;
 
-    /// An install folder with the two known templates and an unknown one.
+    /// An install folder with the known templates and an unknown one.
     fn install(root: &Path) -> PathBuf {
         let install = root.join("engine");
         let templates = install.join(TEMPLATES_DIR);
-        for id in ["star_catcher", "game", "zz-extra_demo"] {
+        for id in ["atelier", "star_catcher", "game", "zz-extra_demo"] {
             let dir = templates.join(id);
             fs::create_dir_all(dir.join("scripts")).unwrap();
             fs::write(dir.join("project.luau"), format!("-- {id}\n")).unwrap();
@@ -274,11 +279,12 @@ mod tests {
         let templates = list_templates(&install(dir.path())).unwrap();
 
         let ids: Vec<&str> = templates.iter().map(|t| t.id.as_str()).collect();
-        assert_eq!(ids, ["game", "star_catcher", "zz-extra_demo"]);
+        assert_eq!(ids, ["game", "star_catcher", "atelier", "zz-extra_demo"]);
         assert_eq!(templates[0].name, "Empty game");
         assert_eq!(templates[1].name, "Star Catcher");
-        assert_eq!(templates[2].name, "Zz extra demo");
-        assert_eq!(templates[2].description, "");
+        assert_eq!(templates[2].name, "Atelier");
+        assert_eq!(templates[3].name, "Zz extra demo");
+        assert_eq!(templates[3].description, "");
     }
 
     #[test]

@@ -44,7 +44,8 @@ aylo-engine-<version>-<os>-<arch>/
 ├── runtime/            aylo-runtime(.exe), lib/, plugins/, licenses/   (what a game ships)
 ├── editor/             aylo-editor(.exe) next to its own copy of the runtime
 ├── tools/              aylo-sign(.exe), aylo-export(.exe)
-├── templates/          game/ (an empty game), star_catcher/ (the manual's Quickstart game)
+├── templates/          game/ (an empty game), star_catcher/ (the manual's Quickstart game),
+│                       atelier/ (the 3D demo, from 0.2.0)
 ├── manual/             the manual, offline (index.html); may be missing: then link to the online one
 ├── README.md  LICENSE  VERSION
 └── manifest.json
@@ -93,8 +94,8 @@ aylo-engine-<version>-<os>-<arch>/
 - A game is a folder that contains `project.luau`; that file is the only one the launcher may require. `scripts/`
   and `assets/` are usual, but a game may have neither.
 - Its name, for the list of projects, is the folder name. `project.luau` is Luau code: never parse it.
-- A new project is a copy of `templates/game/` or `templates/star_catcher/` of an installed engine. The copy is the
-  whole game; nothing in it must be renamed.
+- A new project is a copy of a folder of `templates/` of an installed engine (`game/`, `star_catcher/`, `atelier/`).
+  The copy is the whole game; nothing in it must be renamed.
 - Never write into a game folder, except when creating it from a template (D8 of the plan).
 
 ## The manual
