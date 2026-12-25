@@ -1,13 +1,14 @@
 //! Commands that start the editor and the game, and show files in the file manager.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Instant;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 use crate::AppError;
 use crate::install;
-use crate::launch::{self, LaunchPlan, RunKind, RunningEngines, RunningProcess};
+use crate::launch::{self, LaunchPlan, Run, RunKind, RunningEngines, RunningProcess};
 use crate::projects::{ProjectStore, is_game_folder};
 use crate::settings::SettingsStore;
 use crate::settings::paths::AppPaths;
@@ -25,7 +26,13 @@ fn emit<R: Runtime, T: serde::Serialize + Clone>(app: &AppHandle<R>, event: &str
     }
 }
 
-fn launch<R: Runtime>(app: &AppHandle<R>, project_id: &str, kind: RunKind) -> Result<RunningProcess, AppError> {
+/// Starts `kind` for a project and watches it. A server `with_game` stops with the project's last game.
+fn launch<R: Runtime>(
+    app: &AppHandle<R>,
+    project_id: &str,
+    kind: RunKind,
+    with_game: bool,
+) -> Result<RunningProcess, AppError> {
     let store = app.state::<ProjectStore>();
     let settings = app.state::<SettingsStore>();
     let paths = app.state::<AppPaths>();
@@ -50,29 +57,42 @@ fn launch<R: Runtime>(app: &AppHandle<R>, project_id: &str, kind: RunKind) -> Re
         install: install::installed_dir(&resolved.engines_dir, &version)?,
         version,
         kind,
+        with_game,
         logs: resolved.logs_dir,
     };
 
     let started = Instant::now();
-    let (child, process) = launch::start(&plan)?;
+    let run = Arc::new(launch::start(&plan)?);
+    let process = run.process.clone();
     tracing::info!(pid = process.pid, project = project.id, kind = kind.as_str(), "started");
-    running.started(process.clone());
+    running.started(run.clone());
     emit(app, RUNNING_CHANGED, running.list());
     if store.touch(&project.id).is_ok() {
         emit(app, PROJECTS_CHANGED, ());
     }
 
     let handle = app.clone();
-    let watched = process.clone();
     std::thread::spawn(move || {
-        let ended = launch::wait(child, &watched, started);
+        let ended = launch::wait(&run, started);
         tracing::info!(pid = ended.pid, code = ?ended.code, failed_start = ended.failed_start, "exited");
         let running = handle.state::<RunningEngines>();
         running.exited(ended.pid);
+        if ended.kind == RunKind::Game {
+            stop_all(&running.left_alone(&ended.project_id));
+        }
         emit(&handle, RUNNING_CHANGED, running.list());
         emit(&handle, RUN_ENDED, ended);
     });
     Ok(process)
+}
+
+/// Stops every run, and logs the ones the system refuses to stop.
+fn stop_all(runs: &[Arc<Run>]) {
+    for run in runs {
+        if let Err(e) = run.stop() {
+            tracing::warn!(pid = run.process.pid, "could not be stopped: {e}");
+        }
+    }
 }
 
 /// Opens a project in the editor of its engine version.
@@ -83,7 +103,7 @@ fn launch<R: Runtime>(app: &AppHandle<R>, project_id: &str, kind: RunKind) -> Re
 /// started.
 #[tauri::command]
 pub fn open_in_editor<R: Runtime>(app: AppHandle<R>, project_id: String) -> Result<RunningProcess, AppError> {
-    launch(&app, &project_id, RunKind::Editor)
+    launch(&app, &project_id, RunKind::Editor, false)
 }
 
 /// Runs a project's game, or its server with `server`.
@@ -93,7 +113,49 @@ pub fn open_in_editor<R: Runtime>(app: AppHandle<R>, project_id: String) -> Resu
 /// As `open_in_editor`.
 #[tauri::command]
 pub fn run_game<R: Runtime>(app: AppHandle<R>, project_id: String, server: bool) -> Result<RunningProcess, AppError> {
-    launch(&app, &project_id, if server { RunKind::Server } else { RunKind::Game })
+    let kind = if server { RunKind::Server } else { RunKind::Game };
+    launch(&app, &project_id, kind, false)
+}
+
+/// Plays a project's game: its server, unless one already runs, and a game that joins it. That server stops when the
+/// project's last game closes.
+///
+/// # Errors
+///
+/// As `open_in_editor`; nothing is left running.
+#[tauri::command]
+pub fn play_game<R: Runtime>(app: AppHandle<R>, project_id: String) -> Result<RunningProcess, AppError> {
+    let running = app.state::<RunningEngines>();
+    if !running.has(&project_id, RunKind::Server) {
+        launch(&app, &project_id, RunKind::Server, true)?;
+    }
+    launch(&app, &project_id, RunKind::Game, false).inspect_err(|_| stop_all(&running.left_alone(&project_id)))
+}
+
+/// Stops a project's games, its server, or both without `kind`. What already ended is not an error.
+///
+/// # Errors
+///
+/// `invalid_input` for the editor, which may hold unsaved work; `io` when the system refuses.
+#[tauri::command]
+pub fn stop_game(
+    project_id: String,
+    kind: Option<RunKind>,
+    running: State<'_, RunningEngines>,
+) -> Result<(), AppError> {
+    let kinds = match kind {
+        Some(RunKind::Editor) => {
+            return Err(AppError::InvalidInput(
+                "The editor may hold unsaved work: close its window instead.".into(),
+            ));
+        }
+        Some(kind) => vec![kind],
+        None => vec![RunKind::Game, RunKind::Server],
+    };
+    for run in kinds.into_iter().flat_map(|kind| running.of(&project_id, kind)) {
+        run.stop()?;
+    }
+    Ok(())
 }
 
 /// The editors and games started by the launcher that still run.

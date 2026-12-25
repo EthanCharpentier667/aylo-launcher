@@ -34,6 +34,7 @@ fs4 = "1"
 futures-util = { version = "0.3", default-features = false }
 tauri-plugin-dialog = "2"
 tauri-plugin-updater = "2"
+shared_child = "1.1.2"
 
 [lints.rust]
 unsafe_code = "deny"
