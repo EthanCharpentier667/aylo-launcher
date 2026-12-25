@@ -89,7 +89,9 @@ A screen uses these, never raw colours, sizes or radii.
 - A grid of project cards (cover, name, engine version, last opened), or a compact list. The choice is remembered.
   Sorted by last opened, or by name.
 - A card's main action is **Open** (its button, or a double-click on the card), which starts the editor with the
-  project's engine. Its `⋯` menu: *Run game*, *Run server*, *Show in folder*, *Change engine version*, *Pin to the
+  project's engine. Next to it, **Play** (▶) starts the game without the editor, and becomes
+  **Stop** (■) while the game or its server runs. Its `⋯` menu: *Run a player only*, *Run the server only* (*Stop the
+  server* while one runs), *Show in folder*, *Change engine version*, *Pin to the
   top*, *Remove from list*. *Remove from list* asks nothing, since nothing is lost: a toast says the files stay where
   they are.
 - States:
@@ -108,7 +110,12 @@ A screen uses these, never raw colours, sizes or radii.
   takes the folder's name and the default engine; adding a folder already listed shows the existing project. Pinned
   projects come first. A folder without `project.luau` is refused with that reason. *Locate…* accepts only a game
   folder that is not already in the list. A list that cannot be read is moved aside and the launcher starts empty.
-- *Open* and *Run game* start the engine's editor or runtime detached: closing the launcher leaves them running. Each
+- *Play* starts the project's server, unless one already runs, and a game that joins it, so a game is played in one
+  click even alone. That server stops when the project's last game closes; one started with *Run the server only* stays.
+- *Stop* ends the project's games and its server at once; it is not a failed start. The editor has no Stop, since it may
+  hold unsaved work: its badge says *Editor open*, and its window closes it. The launcher only knows what it started
+  since it opened: a server left running from before has to be stopped from the system.
+- *Open*, *Play* and the *Run* actions start the engine's editor or runtime detached: closing the launcher leaves them running. Each
   run writes its output to `<logs>/<project>-<editor|game|server>-<time>.log`, the last 20 kept per project. A run
   that fails within its first 5 seconds is a failed start: the card shows an error with the last 40 lines of its log
   and *Open the log*. The project's last opened time is updated on each start. A version whose editor or game runs

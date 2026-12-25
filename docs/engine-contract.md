@@ -86,6 +86,9 @@ aylo-engine-<version>-<os>-<arch>/
 
 - Start them detached: closing the launcher must not stop them. Keep their output in a log file in the launcher's
   logs folder, one file per run, so a crash at start can be shown to the user.
+- A client started just after its server waits for it: the two can be started one after the other.
+- Ending the process is how a game or a server is stopped, as Ctrl+C in a terminal. Never end the editor that way: it
+  may hold unsaved work.
 - A non-zero exit within the first seconds means the start failed: show the end of the log.
 - Every other `--name value` flag reaches the game's `project.luau` as `engine.args.name`; the launcher passes none in v1.
 
