@@ -17,7 +17,7 @@ import { t } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { pickFolder } from "@/lib/commands";
 import { startInstall, useInstallJobs } from "@/lib/install-jobs";
-import { openInEditor, revealInFolder, runGame } from "@/lib/launch";
+import { openInEditor, playGame, revealInFolder, runGame, stopGame } from "@/lib/launch";
 import {
   addProject,
   relocateProject,
@@ -143,6 +143,15 @@ export function ProjectsPage() {
           openInEditor(project.id).then(() => {
             toast({ title: t("projects.opened", { name: project.name }) });
           }, fail);
+          break;
+        case "play":
+          playGame(project.id).catch(fail);
+          break;
+        case "stop":
+          stopGame(project.id).catch(fail);
+          break;
+        case "stopServer":
+          stopGame(project.id, "server").catch(fail);
           break;
         case "runGame":
         case "runServer":
@@ -328,7 +337,9 @@ export function ProjectsPage() {
                 key={project.id}
                 project={project}
                 layout={view}
-                running={running.has(project.id)}
+                editorRunning={running.get(project.id)?.has("editor") ?? false}
+                gameRunning={running.get(project.id)?.has("game") ?? false}
+                serverRunning={running.get(project.id)?.has("server") ?? false}
                 installJob={project.engine ? jobs.get(project.engine) : undefined}
                 installable={project.engine ? installable.has(project.engine) : false}
                 onAction={onAction}

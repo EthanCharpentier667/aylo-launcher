@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { CommandError } from "@/lib/ipc";
 import { onEnginesChanged } from "@/lib/install";
-import { onRunningChanged, runningProcesses } from "@/lib/launch";
+import {
+  onRunningChanged,
+  runningProcesses,
+  type RunKind,
+  type RunningProcess,
+} from "@/lib/launch";
 import { listProjects, onProjectsChanged, type ProjectEntry } from "@/lib/projects";
 
 export type ProjectsState =
@@ -61,13 +66,20 @@ export function useProjects() {
   return { state, reload };
 }
 
-/** The ids of the projects whose editor or game runs. */
-export function useRunningProjects(): ReadonlySet<string> {
-  const [running, setRunning] = useState<ReadonlySet<string>>(new Set());
+/** What runs for each project, by its id: a project with nothing running is absent. */
+export function useRunningProjects(): ReadonlyMap<string, ReadonlySet<RunKind>> {
+  const [running, setRunning] = useState<ReadonlyMap<string, ReadonlySet<RunKind>>>(new Map());
   useEffect(() => {
     let active = true;
-    const update = (list: { projectId: string }[]) => {
-      if (active) setRunning(new Set(list.map((p) => p.projectId)));
+    const update = (list: RunningProcess[]) => {
+      if (!active) return;
+      const kinds = new Map<string, Set<RunKind>>();
+      for (const { projectId, kind } of list) {
+        const known = kinds.get(projectId);
+        if (known) known.add(kind);
+        else kinds.set(projectId, new Set([kind]));
+      }
+      setRunning(kinds);
     };
     runningProcesses().then(update, () => undefined);
     const unlisten = onRunningChanged(update);
