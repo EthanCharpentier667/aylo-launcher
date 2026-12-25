@@ -2,18 +2,21 @@
 //!
 //! The command lines are the engine contract's (Running it): the executable of the install, the game folder as its
 //! argument and working directory. Processes start detached, so closing the launcher leaves them running, with their
-//! output in a log file per run.
+//! output in a log file per run. Until then the launcher can stop a game and its server, never an editor, which may
+//! hold unsaved work.
 
 use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use shared_child::SharedChild;
 
 use crate::AppError;
 use crate::catalog::platform::Os;
@@ -26,7 +29,7 @@ pub const START_WINDOW: Duration = Duration::from_secs(5);
 pub const TAIL_LINES: usize = 40;
 
 /// What to start.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RunKind {
     Editor,
@@ -155,10 +158,34 @@ pub struct RunningProcess {
     pub log: PathBuf,
 }
 
+/// A started process, which one thread waits for while another may stop it.
+#[derive(Debug)]
+pub struct Run {
+    pub process: RunningProcess,
+    child: SharedChild,
+    /// A server started by Play: it stops with the project's last game.
+    with_game: bool,
+    /// Whether the launcher stopped it, so its end is not a failure.
+    stopped: AtomicBool,
+}
+
+impl Run {
+    /// Ends the process at once, as closing a terminal does. Nothing happens when it already ended.
+    ///
+    /// # Errors
+    ///
+    /// [`AppError::Io`] when the system refuses.
+    pub fn stop(&self) -> Result<(), AppError> {
+        self.stopped.store(true, Ordering::Relaxed);
+        self.child.kill()?;
+        Ok(())
+    }
+}
+
 /// The editors and games the launcher started and that still run. Uninstalling their version is refused. Managed
 /// state.
 #[derive(Debug, Default)]
-pub struct RunningEngines(Mutex<Vec<RunningProcess>>);
+pub struct RunningEngines(Mutex<Vec<Arc<Run>>>);
 
 impl RunningEngines {
     /// Whether a process of `version` is running.
@@ -166,27 +193,62 @@ impl RunningEngines {
     pub fn is_running(&self, version: &str) -> bool {
         self.0
             .lock()
-            .is_ok_and(|running| running.iter().any(|p| p.version == version))
+            .is_ok_and(|running| running.iter().any(|r| r.process.version == version))
     }
 
     /// Records a started process.
-    pub fn started(&self, process: RunningProcess) {
+    pub fn started(&self, run: Arc<Run>) {
         if let Ok(mut running) = self.0.lock() {
-            running.push(process);
+            running.push(run);
         }
     }
 
     /// Records that the process `pid` exited.
     pub fn exited(&self, pid: u32) {
         if let Ok(mut running) = self.0.lock() {
-            running.retain(|p| p.pid != pid);
+            running.retain(|r| r.process.pid != pid);
         }
     }
 
     /// The processes still running.
     #[must_use]
     pub fn list(&self) -> Vec<RunningProcess> {
-        self.0.lock().map(|running| running.clone()).unwrap_or_default()
+        self.0
+            .lock()
+            .map(|running| running.iter().map(|r| r.process.clone()).collect())
+            .unwrap_or_default()
+    }
+
+    /// Whether a process of `kind` runs for the project.
+    #[must_use]
+    pub fn has(&self, project_id: &str, kind: RunKind) -> bool {
+        !self.of(project_id, kind).is_empty()
+    }
+
+    /// The project's processes of `kind`.
+    #[must_use]
+    pub fn of(&self, project_id: &str, kind: RunKind) -> Vec<Arc<Run>> {
+        self.0
+            .lock()
+            .map(|running| {
+                running
+                    .iter()
+                    .filter(|r| r.process.project_id == project_id && r.process.kind == kind)
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// The servers Play started for the project, once none of its games runs any more: nobody is left to play on them.
+    #[must_use]
+    pub fn left_alone(&self, project_id: &str) -> Vec<Arc<Run>> {
+        if self.has(project_id, RunKind::Game) {
+            return Vec::new();
+        }
+        let mut servers = self.of(project_id, RunKind::Server);
+        servers.retain(|r| r.with_game);
+        servers
     }
 }
 
@@ -198,6 +260,8 @@ pub struct LaunchPlan {
     pub install: PathBuf,
     pub version: String,
     pub kind: RunKind,
+    /// For a server: stop it with the project's last game.
+    pub with_game: bool,
     pub logs: PathBuf,
 }
 
@@ -223,7 +287,7 @@ pub struct RunEnded {
 ///
 /// [`AppError::InvalidPackage`] when the executable is missing or cannot be run, [`AppError::Io`] when the log
 /// cannot be created.
-pub fn start(plan: &LaunchPlan) -> Result<(Child, RunningProcess), AppError> {
+pub fn start(plan: &LaunchPlan) -> Result<Run, AppError> {
     let exe = executable(&plan.install, plan.kind, current_os());
     if !exe.is_file() {
         return Err(AppError::InvalidPackage(format!(
@@ -247,7 +311,7 @@ pub fn start(plan: &LaunchPlan) -> Result<(Child, RunningProcess), AppError> {
         .stdout(out)
         .stderr(err);
     detach(&mut command);
-    let child = command.spawn().map_err(|e| {
+    let child = SharedChild::spawn(&mut command).map_err(|e| {
         let why = match e.kind() {
             std::io::ErrorKind::PermissionDenied => "the system does not allow running it".to_owned(),
             _ => e.to_string(),
@@ -265,14 +329,20 @@ pub fn start(plan: &LaunchPlan) -> Result<(Child, RunningProcess), AppError> {
         version: plan.version.clone(),
         log,
     };
-    Ok((child, process))
+    Ok(Run {
+        process,
+        child,
+        with_game: plan.with_game,
+        stopped: AtomicBool::new(false),
+    })
 }
 
-/// Waits for `child` to exit, and says how it ended. A failure within [`START_WINDOW`] of `started` is a failed
-/// start, reported with the end of its log.
+/// Waits for `run` to exit, and says how it ended. A failure within [`START_WINDOW`] of `started` is a failed start,
+/// reported with the end of its log, unless the launcher stopped it.
 #[must_use]
-pub fn wait(mut child: Child, process: &RunningProcess, started: Instant) -> RunEnded {
-    let status = child.wait();
+pub fn wait(run: &Run, started: Instant) -> RunEnded {
+    let process = &run.process;
+    let status = run.child.wait();
     let quick = started.elapsed() < START_WINDOW;
     let (code, success) = match &status {
         Ok(status) => (status.code(), status.success()),
@@ -281,7 +351,7 @@ pub fn wait(mut child: Child, process: &RunningProcess, started: Instant) -> Run
             (None, true)
         }
     };
-    let failed_start = quick && !success;
+    let failed_start = quick && !success && !run.stopped.load(Ordering::Relaxed);
     RunEnded {
         pid: process.pid,
         project_id: process.project_id.clone(),
@@ -520,27 +590,6 @@ mod tests {
     }
 
     #[test]
-    fn counts_running_processes_per_version() {
-        let running = RunningEngines::default();
-        let process = |pid: u32, version: &str| RunningProcess {
-            pid,
-            project_id: "p".into(),
-            kind: RunKind::Editor,
-            version: version.into(),
-            log: PathBuf::from("x.log"),
-        };
-        assert!(!running.is_running("0.1.0"));
-        running.started(process(1, "0.1.0"));
-        running.started(process(2, "0.1.0"));
-        running.exited(1);
-        assert!(running.is_running("0.1.0"));
-        running.exited(2);
-        running.exited(2);
-        assert!(!running.is_running("0.1.0"));
-        assert_eq!(running.list(), []);
-    }
-
-    #[test]
     fn a_missing_executable_is_reported() {
         let dir = tempfile::tempdir().unwrap();
         let plan = LaunchPlan {
@@ -549,6 +598,7 @@ mod tests {
             install: dir.path().join("engine"),
             version: "0.1.0".into(),
             kind: RunKind::Editor,
+            with_game: false,
             logs: dir.path().join("logs"),
         };
         let error = start(&plan).unwrap_err();
@@ -577,6 +627,7 @@ mod tests {
                 install,
                 version: "0.1.0".into(),
                 kind: RunKind::Game,
+                with_game: false,
                 logs: dir.path().join("logs"),
             };
             (dir, plan)
@@ -586,13 +637,13 @@ mod tests {
         fn runs_in_the_game_folder_with_its_output_in_the_log() {
             let (_dir, plan) = setup("echo \"cwd=$(pwd)\"; echo \"args=$*\"; echo oops >&2");
 
-            let (child, process) = start(&plan).unwrap();
-            let ended = wait(child, &process, Instant::now());
+            let run = start(&plan).unwrap();
+            let ended = wait(&run, Instant::now());
 
             assert_eq!(ended.code, Some(0));
             assert!(!ended.failed_start);
             assert_eq!(ended.log_tail, "");
-            let log = fs::read_to_string(&process.log).unwrap();
+            let log = fs::read_to_string(&run.process.log).unwrap();
             let cwd = fs::canonicalize(&plan.game).unwrap();
             assert!(log.contains(&format!("cwd={}", cwd.display())), "{log}");
             assert!(log.contains(&format!("args={}", plan.game.display())), "{log}");
@@ -603,8 +654,8 @@ mod tests {
         fn a_quick_failure_is_a_failed_start_with_the_log_tail() {
             let (_dir, plan) = setup("echo 'no window'; echo 'cannot open display'; exit 3");
 
-            let (child, process) = start(&plan).unwrap();
-            let ended = wait(child, &process, Instant::now());
+            let run = start(&plan).unwrap();
+            let ended = wait(&run, Instant::now());
 
             assert_eq!(ended.code, Some(3));
             assert!(ended.failed_start);
@@ -615,8 +666,8 @@ mod tests {
         fn a_failure_after_the_first_seconds_is_not_a_failed_start() {
             let (_dir, plan) = setup("exit 1");
 
-            let (child, process) = start(&plan).unwrap();
-            let ended = wait(child, &process, Instant::now().checked_sub(START_WINDOW).unwrap());
+            let run = start(&plan).unwrap();
+            let ended = wait(&run, Instant::now().checked_sub(START_WINDOW).unwrap());
 
             assert_eq!(ended.code, Some(1));
             assert!(!ended.failed_start);
@@ -627,19 +678,95 @@ mod tests {
             let (_dir, mut plan) = setup("echo \"args=$*\"");
             plan.kind = RunKind::Server;
 
-            let (child, process) = start(&plan).unwrap();
-            let _ = wait(child, &process, Instant::now());
+            let run = start(&plan).unwrap();
+            let _ = wait(&run, Instant::now());
 
-            let log = fs::read_to_string(&process.log).unwrap();
+            let log = fs::read_to_string(&run.process.log).unwrap();
             assert!(log.contains("--server"), "{log}");
             assert!(
-                process
+                run.process
                     .log
                     .file_name()
                     .unwrap()
                     .to_string_lossy()
                     .starts_with("p1-server-")
             );
+        }
+
+        #[test]
+        fn counts_running_processes_per_version() {
+            let (_dir, plan) = setup("exit 0");
+            let running = RunningEngines::default();
+            assert!(!running.is_running("0.1.0"));
+
+            let first = Arc::new(start(&plan).unwrap());
+            let second = Arc::new(start(&plan).unwrap());
+            running.started(first.clone());
+            running.started(second.clone());
+            running.exited(first.process.pid);
+            assert!(running.is_running("0.1.0"));
+            running.exited(second.process.pid);
+            running.exited(second.process.pid);
+
+            assert!(!running.is_running("0.1.0"));
+            assert_eq!(running.list(), []);
+            let _ = (wait(&first, Instant::now()), wait(&second, Instant::now()));
+        }
+
+        #[test]
+        fn a_stopped_run_ends_at_once_and_is_not_a_failed_start() {
+            let (_dir, plan) = setup("exec sleep 60");
+            let run = Arc::new(start(&plan).unwrap());
+            let started = Instant::now();
+            let waiting = {
+                let run = run.clone();
+                std::thread::spawn(move || wait(&run, started))
+            };
+
+            run.stop().unwrap();
+            let ended = waiting.join().unwrap();
+
+            assert!(started.elapsed() < Duration::from_secs(30));
+            assert_eq!(ended.code, None);
+            assert!(!ended.failed_start);
+            run.stop().unwrap(); // Already ended: nothing to do.
+        }
+
+        #[test]
+        fn only_the_server_of_play_is_left_alone_and_only_after_the_last_game() {
+            let (_dir, game) = setup("exit 0");
+            let server = LaunchPlan {
+                kind: RunKind::Server,
+                ..game.clone()
+            };
+            let play_server = LaunchPlan {
+                with_game: true,
+                ..server.clone()
+            };
+            let running = RunningEngines::default();
+            let [own, played, first, second] =
+                [&server, &play_server, &game, &game].map(|plan| Arc::new(start(plan).unwrap()));
+            for run in [&own, &played, &first, &second] {
+                running.started(run.clone());
+            }
+            let left = || {
+                running
+                    .left_alone("p1")
+                    .iter()
+                    .map(|r| r.process.pid)
+                    .collect::<Vec<_>>()
+            };
+
+            assert!(running.has("p1", RunKind::Server));
+            assert!(!running.has("p1", RunKind::Editor));
+            assert!(!running.has("other", RunKind::Server));
+            running.exited(first.process.pid);
+            assert!(left().is_empty(), "a second player still plays");
+            running.exited(second.process.pid);
+            assert_eq!(left(), [played.process.pid]);
+            for run in [&own, &played, &first, &second] {
+                let _ = wait(run, Instant::now());
+            }
         }
 
         #[test]

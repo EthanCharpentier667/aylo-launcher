@@ -96,6 +96,8 @@ pub fn run() {
             commands::projects::check_project_name,
             commands::launch::open_in_editor,
             commands::launch::run_game,
+            commands::launch::play_game,
+            commands::launch::stop_game,
             commands::launch::running_processes,
             commands::launch::reveal_in_folder,
             commands::launch::open_manual,
