@@ -239,7 +239,7 @@ export function NewProjectDialog({ template: preferredTemplate, onClose }: NewPr
   };
 
   const nameError = errors.name ?? (touched || name ? checked.error : null) ?? undefined;
-  const noEngine = versions !== null && versions.length === 0;
+  const noEngine = versions?.length === 0;
   const templateList = templates?.version === version ? templates.list : null;
 
   return (

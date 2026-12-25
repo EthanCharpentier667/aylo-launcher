@@ -45,7 +45,7 @@ export function ChangeEngineDialog({ project, onClose }: ChangeEngineDialogProps
     });
   };
 
-  const empty = versions !== null && versions.length === 0;
+  const empty = versions?.length === 0;
   return (
     <Dialog
       open
