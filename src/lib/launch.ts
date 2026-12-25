@@ -42,6 +42,19 @@ export function runGame(projectId: string, server = false): Promise<RunningProce
   return call<RunningProcess>("run_game", { projectId, server });
 }
 
+/**
+ * Plays a project's game: starts its server, unless one already runs, and a game that joins it. That server stops when
+ * the project's last game closes.
+ */
+export function playGame(projectId: string): Promise<RunningProcess> {
+  return call<RunningProcess>("play_game", { projectId });
+}
+
+/** Stops a project's games, its server, or both without `kind`. The editor is never stopped: it may hold unsaved work. */
+export function stopGame(projectId: string, kind?: "game" | "server"): Promise<void> {
+  return call<undefined>("stop_game", { projectId, kind: kind ?? null });
+}
+
 export function runningProcesses(): Promise<RunningProcess[]> {
   return call<RunningProcess[]>("running_processes");
 }
