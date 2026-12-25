@@ -9,6 +9,7 @@ import {
   PinOff,
   Play,
   Server,
+  Square,
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -30,8 +31,11 @@ import type { ProjectEntry } from "@/lib/projects";
 
 export type ProjectAction =
   | "open"
+  | "play"
+  | "stop"
   | "runGame"
   | "runServer"
+  | "stopServer"
   | "showInFolder"
   | "changeEngine"
   | "togglePin"
@@ -42,7 +46,10 @@ export type ProjectAction =
 export interface ProjectCardProps {
   project: ProjectEntry;
   layout: "grid" | "list";
-  running: boolean;
+  /** What runs, started by the launcher. */
+  editorRunning: boolean;
+  gameRunning: boolean;
+  serverRunning: boolean;
   /** The install of the project's engine, when one runs. */
   installJob: InstallJob | undefined;
   /** Whether the project's engine version can be installed from the list. */
@@ -50,7 +57,16 @@ export interface ProjectCardProps {
   onAction: (action: ProjectAction, project: ProjectEntry) => void;
 }
 
-function Status({ project, running }: { project: ProjectEntry; running: boolean }) {
+type Runs = Pick<ProjectCardProps, "editorRunning" | "gameRunning" | "serverRunning">;
+
+function runningLabel({ editorRunning, gameRunning, serverRunning }: Runs) {
+  if (gameRunning) return t("projects.running");
+  if (serverRunning) return t("projects.runningServer");
+  return editorRunning ? t("projects.runningEditor") : null;
+}
+
+function Status({ project, ...runs }: { project: ProjectEntry } & Runs) {
+  const running = runningLabel(runs);
   if (project.status === "missing_folder") {
     return (
       <Badge tone="danger">
@@ -68,7 +84,7 @@ function Status({ project, running }: { project: ProjectEntry; running: boolean 
       </Badge>
     );
   }
-  if (running) return <Badge tone="success">{t("projects.running")}</Badge>;
+  if (running) return <Badge tone="success">{running}</Badge>;
   return null;
 }
 
@@ -77,7 +93,7 @@ function PrimaryAction({
   installJob,
   installable,
   onAction,
-}: Omit<ProjectCardProps, "layout" | "running">) {
+}: Omit<ProjectCardProps, "layout" | keyof Runs>) {
   if (project.status === "missing_folder") {
     return (
       <Button
@@ -131,7 +147,32 @@ function PrimaryAction({
   );
 }
 
-function Menu({ project, onAction }: Pick<ProjectCardProps, "project" | "onAction">) {
+/** Play, or Stop while the game or its server runs. Stop stays when the engine or the folder goes missing. */
+function PlayButton({
+  project,
+  gameRunning,
+  serverRunning,
+  onAction,
+}: Pick<ProjectCardProps, "project" | "gameRunning" | "serverRunning" | "onAction">) {
+  const stops = gameRunning || serverRunning;
+  if (!stops && project.status !== "ok") return null;
+  return (
+    <IconButton
+      size="sm"
+      label={t(stops ? "projects.stop" : "projects.play", { name: project.name })}
+      icon={stops ? <Square /> : <Play />}
+      onClick={() => {
+        onAction(stops ? "stop" : "play", project);
+      }}
+    />
+  );
+}
+
+function Menu({
+  project,
+  serverRunning,
+  onAction,
+}: Pick<ProjectCardProps, "project" | "serverRunning" | "onAction">) {
   const ready = project.status === "ok";
   const item = (action: ProjectAction) => () => {
     onAction(action, project);
@@ -150,9 +191,15 @@ function Menu({ project, onAction }: Pick<ProjectCardProps, "project" | "onActio
         <DropdownMenuItem icon={<Play />} disabled={!ready} onSelect={item("runGame")}>
           {t("projects.runGame")}
         </DropdownMenuItem>
-        <DropdownMenuItem icon={<Server />} disabled={!ready} onSelect={item("runServer")}>
-          {t("projects.runServer")}
-        </DropdownMenuItem>
+        {serverRunning ? (
+          <DropdownMenuItem icon={<Square />} onSelect={item("stopServer")}>
+            {t("projects.stopServer")}
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem icon={<Server />} disabled={!ready} onSelect={item("runServer")}>
+            {t("projects.runServer")}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           icon={<FolderOpen />}
           disabled={project.status === "missing_folder"}
@@ -176,11 +223,11 @@ function Menu({ project, onAction }: Pick<ProjectCardProps, "project" | "onActio
 }
 
 /**
- * A project: its cover, name, engine version and last opened time, with Open (or what makes it openable) and the
- * other actions in ⋯. A double-click on the card opens it too.
+ * A project: its cover, name, engine version and last opened time, with Open (or what makes it openable), Play or Stop,
+ * and the other actions in ⋯. A double-click on the card opens it too.
  */
 export const ProjectCard = memo(function ProjectCard(props: ProjectCardProps) {
-  const { project, layout, running, onAction } = props;
+  const { project, layout, editorRunning, gameRunning, serverRunning, onAction } = props;
   const missingFolder = project.status === "missing_folder";
   const meta = (
     <p
@@ -246,10 +293,21 @@ export const ProjectCard = memo(function ProjectCard(props: ProjectCardProps) {
           {meta}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Status project={project} running={running} />
+          <Status
+            project={project}
+            editorRunning={editorRunning}
+            gameRunning={gameRunning}
+            serverRunning={serverRunning}
+          />
           <div className="ml-auto flex items-center gap-1">
             <PrimaryAction {...props} />
-            <Menu project={project} onAction={onAction} />
+            <PlayButton
+              project={project}
+              gameRunning={gameRunning}
+              serverRunning={serverRunning}
+              onAction={onAction}
+            />
+            <Menu project={project} serverRunning={serverRunning} onAction={onAction} />
           </div>
         </div>
       </div>
