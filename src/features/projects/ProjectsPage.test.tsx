@@ -172,6 +172,56 @@ describe("ProjectsPage", () => {
     expect(await screen.findByText("Its files stay where they are.")).toBeInTheDocument();
   });
 
+  it("plays a game, then stops it", async () => {
+    const calls = backend([project("Space Game")]);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Play Space Game" }));
+    expect(calls).toHaveBeenCalledWith("play_game", { projectId: "space-game" });
+
+    const run = (pid: number, kind: string) => ({
+      pid,
+      projectId: "space-game",
+      kind,
+      version: "0.1.0",
+      log: "/l",
+    });
+    await act(async () => {
+      await emit("running-changed", [run(1, "server"), run(2, "game")]);
+    });
+    expect(screen.getByText("Running")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Stop Space Game" }));
+    expect(calls).toHaveBeenCalledWith("stop_game", { projectId: "space-game", kind: null });
+
+    await act(async () => {
+      await emit("running-changed", []);
+    });
+    expect(screen.getByRole("button", { name: "Play Space Game" })).toBeInTheDocument();
+  });
+
+  it("stops a server alone from the menu, and offers no stop for the editor", async () => {
+    const calls = backend([project("Space Game")]);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole("listitem", { name: "Space Game" });
+    const run = { pid: 1, projectId: "space-game", version: "0.1.0", log: "/l" };
+
+    await act(async () => {
+      await emit("running-changed", [{ ...run, kind: "editor" }]);
+    });
+    expect(screen.getByText("Editor open")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop Space Game" })).not.toBeInTheDocument();
+
+    await act(async () => {
+      await emit("running-changed", [{ ...run, kind: "server" }]);
+    });
+    expect(screen.getByText("Server running")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More actions for Space Game" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Stop the server" }));
+    expect(calls).toHaveBeenCalledWith("stop_game", { projectId: "space-game", kind: "server" });
+  });
+
   it("shows why the list could not be read", async () => {
     backend("error");
     renderPage();
