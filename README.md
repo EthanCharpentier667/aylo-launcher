@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/brand/launcher.svg" width="144" alt="The launcher's icon: the painted A of AYLO, with an amber bar, on a dark tile">
+</p>
+
 # AYLO Launcher
 
 The desktop app to get started with the [AYLO Engine](https://github.com/EthanCharpentier667/Aylo-Engine): install
