@@ -174,13 +174,14 @@ pub struct NewProject {
     pub version: String,
 }
 
-/// Copies `template` of the installed `version` to a new folder `name` in `location`, and adds it to the list with
-/// that version.
+/// Makes a game named `name` from `template` of the installed `version`, in a new folder of `location`, and adds it to
+/// the list with that version.
 ///
 /// # Errors
 ///
 /// `not_found` for an engine or a template that does not exist, `invalid_input` for a bad name or a location that
-/// cannot be written to, `conflict` when the folder exists, `io` when the copy fails. Nothing is left behind then.
+/// cannot be written to, `conflict` when the folder exists, `invalid_package` when the engine cannot make it, `io` when
+/// the copy fails. Nothing is left behind then.
 #[tauri::command]
 pub async fn create_project<R: Runtime>(
     app: AppHandle<R>,
@@ -205,7 +206,7 @@ pub async fn create_project<R: Runtime>(
     let engine = version.clone();
     let created = tokio::task::spawn_blocking(move || {
         let install = install::installed_dir(&engines, &engine)?;
-        template::create(&template::template_dir(&install, &template)?, &location, &name)
+        template::create(&install, &template, &location, &name)
     })
     .await
     .map_err(|e| AppError::Internal(format!("The project creation stopped unexpectedly: {e}.")))??;
