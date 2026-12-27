@@ -43,7 +43,7 @@ The zip holds one folder with the same name as the zip, without `.zip`:
 aylo-engine-<version>-<os>-<arch>/
 ├── runtime/            aylo-runtime(.exe), lib/, plugins/, licenses/   (what a game ships)
 ├── editor/             aylo-editor(.exe) next to its own copy of the runtime
-├── tools/              aylo-sign(.exe), aylo-export(.exe)
+├── tools/              aylo-sign(.exe), aylo-export(.exe), aylo-init(.exe) (from 0.2.2)
 ├── templates/          game/ (an empty game), star_catcher/ (the manual's Quickstart game),
 │                       atelier/ (the 3D demo, from 0.2.0)
 ├── manual/             the manual, offline (index.html); may be missing: then link to the online one
@@ -82,6 +82,7 @@ aylo-engine-<version>-<os>-<arch>/
 | Open a game in the editor | `<install>/editor/aylo-editor(.exe) <game folder>` |
 | Run the game as a client | `<install>/runtime/aylo-runtime(.exe) <game folder>` |
 | Run the game's server | `<install>/runtime/aylo-runtime(.exe) <game folder> --server` |
+| Make a new game (from 0.2.2) | `<install>/tools/aylo-init(.exe) --template <template> --output <new folder> -- <name>` |
 | Read the version | `<install>/runtime/aylo-runtime(.exe) --version`, whose first line is `aylo-engine <version>` |
 
 - Start them detached: closing the launcher must not stop them. Keep their output in a log file in the launcher's
@@ -97,8 +98,12 @@ aylo-engine-<version>-<os>-<arch>/
 - A game is a folder that contains `project.luau`; that file is the only one the launcher may require. `scripts/`
   and `assets/` are usual, but a game may have neither.
 - Its name, for the list of projects, is the folder name. `project.luau` is Luau code: never parse it.
-- A new project is a copy of a folder of `templates/` of an installed engine (`game/`, `star_catcher/`, `atelier/`).
-  The copy is the whole game; nothing in it must be renamed.
+- A new project is made from a folder of `templates/` of an installed engine (`game/`, `star_catcher/`, `atelier/`), by
+  the engine itself: `tools/aylo-init` copies the template and writes the game's name in it, any name. The folder given
+  to `--output` must not exist. It ends with `0`, or with `84`, one line on the error output and nothing left behind.
+  `--` ends the options, so that a name may start with a dash.
+- An engine before 0.2.2 has no `aylo-init`: the new project is then a plain copy of the template's folder, and the
+  game keeps the template's title. The copy is the whole game; nothing in it must be renamed.
 - Never write into a game folder, except when creating it from a template (D8 of the plan).
 
 ## The manual

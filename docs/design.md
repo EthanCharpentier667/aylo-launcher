@@ -143,7 +143,8 @@ card, and the editor starts if *Open in the editor* is ticked.
 The templates come from the chosen engine version: the two above first, with their names, then any other the engine
 ships, named after its folder. The name becomes the folder name, so it must work on every system: none of
 `/ \ : * ? " < > |`, no leading or trailing dot, not a name Windows reserves (`CON`, `NUL`, `COM1`...), at most 100
-characters. The copy is made in a hidden folder and renamed into place: a failed creation leaves nothing.
+characters. It is also the game's: the title of its window, and of the editor's (engines before 0.2.2 keep the title of
+the template). The project is made in a hidden folder and renamed into place: a failed creation leaves nothing.
 
 ### Installs
 
