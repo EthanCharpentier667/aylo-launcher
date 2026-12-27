@@ -1,9 +1,10 @@
-//! Creating a game folder from a template of an installed engine (LCH-09). The copy is the whole game: nothing in it
-//! is renamed (the engine contract). It is made in a hidden folder, then renamed into place: a failed copy leaves
-//! nothing.
+//! Creating a game folder from a template of an installed engine (LCH-09). The engine's own `aylo-init` makes it and
+//! gives the game its name; an engine older than that tool has its template copied as it is (the engine contract). It is
+//! made in a hidden folder, then renamed into place: a failure leaves nothing.
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 use serde::Serialize;
 
@@ -14,8 +15,12 @@ use super::is_game_folder;
 
 /// The folder of an install that holds the templates.
 pub const TEMPLATES_DIR: &str = "templates";
-/// Prefix of the hidden folder a project is copied to before it is renamed into place.
+/// The folder of an install that holds the command line tools.
+const TOOLS_DIR: &str = "tools";
+/// Prefix of the hidden folder a project is made in before it is renamed into place.
 const CREATING: &str = ".creating-";
+/// The project in that hidden folder: `aylo-init` wants a folder that does not exist yet.
+const MADE: &str = "project";
 /// The longest project name, in characters.
 const MAX_NAME: usize = 100;
 
@@ -173,14 +178,16 @@ pub fn target(location: &Path, name: &str) -> Result<PathBuf, AppError> {
     Ok(target)
 }
 
-/// Copies the template at `template` to a new folder `name` in `location`, and returns its path.
+/// Makes a new game named `name`, in a folder of that name in `location`, from template `id` of the install at
+/// `install`, and returns its path.
 ///
 /// # Errors
 ///
-/// Those of [`target`]; [`AppError::InvalidInput`] when `location` is not a folder the launcher can write to;
-/// [`AppError::InvalidPackage`] when the template is not a game; [`AppError::Io`] when the copy fails. Nothing is
-/// left behind then.
-pub fn create(template: &Path, location: &Path, name: &str) -> Result<PathBuf, AppError> {
+/// Those of [`template_dir`] and [`target`]; [`AppError::InvalidInput`] when `location` is not a folder the launcher can
+/// write to; [`AppError::InvalidPackage`] when the template is not a game or when the engine's tool fails, with what it
+/// says; [`AppError::Io`] when the copy fails. Nothing is left behind then.
+pub fn create(install: &Path, id: &str, location: &Path, name: &str) -> Result<PathBuf, AppError> {
+    let template = &template_dir(install, id)?;
     if !is_game_folder(template) {
         return Err(AppError::InvalidPackage(format!(
             "The template {} is not a game: it has no project.luau.",
@@ -190,7 +197,16 @@ pub fn create(template: &Path, location: &Path, name: &str) -> Result<PathBuf, A
     ensure_writable_dir(location)?;
     let target = target(location, name)?;
     let staging = staging_dir(location, name)?;
-    let result = copy_tree(template, &staging).and_then(|()| {
+    let made = staging.join(MADE);
+    let tool = init_tool(install);
+    let result = if tool.is_file() {
+        run_init(&tool, id, &made, name.trim())
+    } else {
+        fs::create_dir(&made)
+            .map_err(AppError::from)
+            .and_then(|()| copy_tree(template, &made))
+    }
+    .and_then(|()| {
         if target.exists() {
             return Err(AppError::Conflict(format!(
                 "A folder named {} appeared in {} while the project was being created.",
@@ -198,14 +214,55 @@ pub fn create(template: &Path, location: &Path, name: &str) -> Result<PathBuf, A
                 location.display()
             )));
         }
-        fs::rename(&staging, &target).map_err(AppError::from)
+        fs::rename(&made, &target).map_err(AppError::from)
     });
-    if let Err(error) = result {
-        let _ = fs::remove_dir_all(&staging);
-        return Err(error);
-    }
-    Ok(target)
+    let _ = fs::remove_dir_all(&staging);
+    result.map(|()| target)
 }
+
+/// Where the install at `install` has `aylo-init`, which engines before 0.2.2 do not ship.
+fn init_tool(install: &Path) -> PathBuf {
+    install
+        .join(TOOLS_DIR)
+        .join(format!("aylo-init{}", std::env::consts::EXE_SUFFIX))
+}
+
+/// Makes the game `name` in `output` with the engine's `tool`. The name is the user's: it is one argument, after the
+/// `--` that ends the options, and no shell reads it.
+fn run_init(tool: &Path, id: &str, output: &Path, name: &str) -> Result<(), AppError> {
+    let mut command = Command::new(tool);
+    command
+        .args(["--template", id, "--output"])
+        .arg(output)
+        .args(["--", name])
+        .stdin(Stdio::null());
+    hide_console(&mut command);
+    let ran = command
+        .output()
+        .map_err(|e| AppError::InvalidPackage(format!("The engine's aylo-init could not be started: {e}.")))?;
+    if ran.status.success() && is_game_folder(output) {
+        return Ok(());
+    }
+    let said = String::from_utf8_lossy(&ran.stderr);
+    let said = said.trim();
+    let said = said.strip_prefix("Error: ").unwrap_or(said);
+    Err(AppError::InvalidPackage(if said.is_empty() {
+        format!("The engine could not make the project ({}).", ran.status)
+    } else {
+        format!("The engine could not make the project: {said}")
+    }))
+}
+
+/// Keeps a command line tool from opening a console window on Windows.
+#[cfg(windows)]
+fn hide_console(command: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NO_WINDOW);
+}
+
+#[cfg(not(windows))]
+fn hide_console(_: &mut Command) {}
 
 fn staging_dir(location: &Path, name: &str) -> Result<PathBuf, AppError> {
     for attempt in 0..100u32 {
@@ -302,12 +359,7 @@ mod tests {
         let install = install(dir.path());
         let location = dir.path().join("AYLO Projects");
 
-        let created = create(
-            &template_dir(&install, "star_catcher").unwrap(),
-            &location,
-            "  My Game ",
-        )
-        .unwrap();
+        let created = create(&install, "star_catcher", &location, "  My Game ").unwrap();
 
         assert_eq!(created, location.join("My Game"));
         assert_eq!(
@@ -337,7 +389,7 @@ mod tests {
         fs::set_permissions(&tool, fs::Permissions::from_mode(0o755)).unwrap();
         std::os::unix::fs::symlink("run.sh", template.join("start")).unwrap();
 
-        let created = create(&template, dir.path(), "game").unwrap();
+        let created = create(&install, "game", dir.path(), "game").unwrap();
 
         assert_eq!(
             fs::metadata(created.join("run.sh")).unwrap().permissions().mode() & 0o777,
@@ -350,10 +402,9 @@ mod tests {
     fn refuses_an_existing_folder() {
         let dir = tempfile::tempdir().unwrap();
         let install = install(dir.path());
-        let template = template_dir(&install, "game").unwrap();
         fs::create_dir(dir.path().join("Taken")).unwrap();
 
-        let error = create(&template, dir.path(), "Taken").unwrap_err();
+        let error = create(&install, "game", dir.path(), "Taken").unwrap_err();
 
         assert_eq!(error.kind(), "conflict");
         assert_eq!(fs::read_dir(dir.path().join("Taken")).unwrap().count(), 0);
@@ -391,10 +442,10 @@ mod tests {
     #[test]
     fn refuses_a_template_that_is_not_a_game() {
         let dir = tempfile::tempdir().unwrap();
-        let template = dir.path().join("broken");
-        fs::create_dir(&template).unwrap();
+        let install = install(dir.path());
+        fs::create_dir(install.join(TEMPLATES_DIR).join("broken")).unwrap();
         assert_eq!(
-            create(&template, dir.path(), "x").unwrap_err().kind(),
+            create(&install, "broken", dir.path(), "x").unwrap_err().kind(),
             "invalid_package"
         );
         assert!(!dir.path().join("x").exists());
@@ -415,7 +466,7 @@ mod tests {
         }
         let location = dir.path().join("out");
 
-        let error = create(&template, &location, "game").unwrap_err();
+        let error = create(&install, "game", &location, "game").unwrap_err();
 
         assert_eq!(error.kind(), "io");
         assert_eq!(fs::read_dir(&location).unwrap().count(), 0);
@@ -426,12 +477,14 @@ mod tests {
     fn refuses_a_location_it_cannot_use() {
         let dir = tempfile::tempdir().unwrap();
         let install = install(dir.path());
-        let template = template_dir(&install, "game").unwrap();
         let file = dir.path().join("file");
         fs::write(&file, "").unwrap();
-        assert_eq!(create(&template, &file, "x").unwrap_err().kind(), "invalid_input");
         assert_eq!(
-            create(&template, Path::new("relative"), "x").unwrap_err().kind(),
+            create(&install, "game", &file, "x").unwrap_err().kind(),
+            "invalid_input"
+        );
+        assert_eq!(
+            create(&install, "game", Path::new("relative"), "x").unwrap_err().kind(),
             "invalid_input"
         );
     }
