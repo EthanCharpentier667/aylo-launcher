@@ -488,4 +488,64 @@ mod tests {
             "invalid_input"
         );
     }
+
+    /// Gives the install an `aylo-init` that runs `script`, a shell script.
+    #[cfg(unix)]
+    fn with_init(install: &Path, script: &str) {
+        use std::os::unix::fs::PermissionsExt;
+        let tool = init_tool(install);
+        fs::create_dir_all(tool.parent().unwrap()).unwrap();
+        fs::write(&tool, format!("#!/bin/sh\n{script}\n")).unwrap();
+        fs::set_permissions(&tool, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_engine_makes_the_project_when_it_can() {
+        let dir = tempfile::tempdir().unwrap();
+        let install = install(dir.path());
+        // Writes each of its arguments on a line of the project.luau it makes.
+        with_init(
+            &install,
+            r#"[ -e "$4" ] && exit 84; mkdir "$4"; printf '%s\n' "$@" > "$4/project.luau""#,
+        );
+        let location = dir.path().join("out");
+
+        for name in ["Bob's café 🚀", "--help", "$(touch hacked) `x`"] {
+            let created = create(&install, "star_catcher", &location, &format!(" {name} ")).unwrap();
+
+            assert_eq!(created, location.join(name));
+            let given = fs::read_to_string(created.join("project.luau")).unwrap();
+            let given: Vec<&str> = given.lines().collect();
+            assert_eq!(given[..3], ["--template", "star_catcher", "--output"]);
+            assert!(Path::new(given[3]).starts_with(&location), "{}", given[3]);
+            assert_eq!(given[4..], ["--", name]);
+        }
+        assert_eq!(fs::read_dir(&location).unwrap().count(), 3);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_tool_that_fails_is_reported_and_leaves_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let install = install(dir.path());
+        let location = dir.path().join("out");
+        for (script, message) in [
+            (
+                r#"mkdir "$4"; echo "Error: the disk is full" >&2; exit 84"#,
+                "The engine could not make the project: the disk is full",
+            ),
+            ("exit 3", "The engine could not make the project (exit status: 3)."),
+            // Says it worked, but made nothing.
+            ("exit 0", "The engine could not make the project (exit status: 0)."),
+        ] {
+            with_init(&install, script);
+
+            let error = create(&install, "game", &location, "Space Miner").unwrap_err();
+
+            assert_eq!(error.kind(), "invalid_package");
+            assert_eq!(error.to_string(), message);
+            assert_eq!(fs::read_dir(&location).unwrap().count(), 0);
+        }
+    }
 }
