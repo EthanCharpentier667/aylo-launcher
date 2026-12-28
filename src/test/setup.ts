@@ -17,3 +17,6 @@ afterEach(async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   clearMocks();
 });
+
+// jsdom lays nothing out: Radix's select scrolls to the picked option when it opens.
+Element.prototype.scrollIntoView = () => undefined;
