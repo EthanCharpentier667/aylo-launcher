@@ -15,6 +15,13 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/ContextMenu";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -168,55 +175,69 @@ function PlayButton({
   );
 }
 
-function Menu({
+/** The actions of ⋯, which a right-click on the card shows too: the items of the menu that holds them. */
+function MenuItems({
   project,
   serverRunning,
   onAction,
-}: Pick<ProjectCardProps, "project" | "serverRunning" | "onAction">) {
+  Item,
+  Separator,
+}: Pick<ProjectCardProps, "project" | "serverRunning" | "onAction"> & {
+  Item: typeof DropdownMenuItem;
+  Separator: typeof DropdownMenuSeparator;
+}) {
   const ready = project.status === "ok";
   const item = (action: ProjectAction) => () => {
     onAction(action, project);
   };
   return (
+    <>
+      <Item icon={<Play />} disabled={!ready} onSelect={item("runGame")}>
+        {t("projects.runGame")}
+      </Item>
+      {serverRunning ? (
+        <Item icon={<Square />} onSelect={item("stopServer")}>
+          {t("projects.stopServer")}
+        </Item>
+      ) : (
+        <Item icon={<Server />} disabled={!ready} onSelect={item("runServer")}>
+          {t("projects.runServer")}
+        </Item>
+      )}
+      <Item
+        icon={<FolderOpen />}
+        disabled={project.status === "missing_folder"}
+        onSelect={item("showInFolder")}
+      >
+        {t("projects.showInFolder")}
+      </Item>
+      <Item icon={<Cpu />} onSelect={item("changeEngine")}>
+        {t("projects.changeEngine")}
+      </Item>
+      <Item icon={project.pinned ? <PinOff /> : <Pin />} onSelect={item("togglePin")}>
+        {project.pinned ? t("projects.unpin") : t("projects.pin")}
+      </Item>
+      <Separator />
+      <Item icon={<Trash2 />} tone="danger" onSelect={item("remove")}>
+        {t("projects.remove")}
+      </Item>
+    </>
+  );
+}
+
+function Menu(props: Pick<ProjectCardProps, "project" | "serverRunning" | "onAction">) {
+  return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <IconButton
           size="sm"
-          label={t("projects.more", { name: project.name })}
+          label={t("projects.more", { name: props.project.name })}
           icon={<MoreHorizontal />}
           noTooltip
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem icon={<Play />} disabled={!ready} onSelect={item("runGame")}>
-          {t("projects.runGame")}
-        </DropdownMenuItem>
-        {serverRunning ? (
-          <DropdownMenuItem icon={<Square />} onSelect={item("stopServer")}>
-            {t("projects.stopServer")}
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem icon={<Server />} disabled={!ready} onSelect={item("runServer")}>
-            {t("projects.runServer")}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem
-          icon={<FolderOpen />}
-          disabled={project.status === "missing_folder"}
-          onSelect={item("showInFolder")}
-        >
-          {t("projects.showInFolder")}
-        </DropdownMenuItem>
-        <DropdownMenuItem icon={<Cpu />} onSelect={item("changeEngine")}>
-          {t("projects.changeEngine")}
-        </DropdownMenuItem>
-        <DropdownMenuItem icon={project.pinned ? <PinOff /> : <Pin />} onSelect={item("togglePin")}>
-          {project.pinned ? t("projects.unpin") : t("projects.pin")}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem icon={<Trash2 />} tone="danger" onSelect={item("remove")}>
-          {t("projects.remove")}
-        </DropdownMenuItem>
+        <MenuItems {...props} Item={DropdownMenuItem} Separator={DropdownMenuSeparator} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -224,7 +245,7 @@ function Menu({
 
 /**
  * A project: its cover, name, engine version and last opened time, with Open (or what makes it openable), Play or Stop,
- * and the other actions in ⋯. A double-click on the card opens it too.
+ * and the other actions in ⋯, or with a right-click on the card. A double-click on the card opens it too.
  */
 export const ProjectCard = memo(function ProjectCard(props: ProjectCardProps) {
   const { project, layout, editorRunning, gameRunning, serverRunning, onAction } = props;
@@ -252,7 +273,7 @@ export const ProjectCard = memo(function ProjectCard(props: ProjectCardProps) {
     if (project.status === "ok") onAction("open", project);
   };
 
-  return (
+  const card = (
     // Double-click is a mouse shortcut for the Open button, which the keyboard reaches with Tab and Enter.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <li
@@ -312,5 +333,19 @@ export const ProjectCard = memo(function ProjectCard(props: ProjectCardProps) {
         </div>
       </div>
     </li>
+  );
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{card}</ContextMenuTrigger>
+      <ContextMenuContent>
+        <MenuItems
+          project={project}
+          serverRunning={serverRunning}
+          onAction={onAction}
+          Item={ContextMenuItem}
+          Separator={ContextMenuSeparator}
+        />
+      </ContextMenuContent>
+    </ContextMenu>
   );
 });
