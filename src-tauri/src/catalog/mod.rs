@@ -1,6 +1,7 @@
 //! Engine releases (LCH-06): the GitHub Releases API of the engine (D5), parsed for this machine, cached on disk with
 //! its ETag, refreshed at most every 10 minutes, and served from the cache when offline.
 
+pub mod contract;
 pub mod github;
 pub mod parse;
 pub mod platform;
