@@ -65,6 +65,10 @@ function backend(projects: ProjectEntry[] | "error") {
             platform: null,
             hasStable: false,
           };
+        case "list_installed":
+          return ["0.2.0", "0.1.0"].map((version) => ({ version }));
+        case "is_older_engine":
+          return (args as { version: string }).version === "0.1.0";
         case "open_in_editor":
           return { pid: 1, projectId: "a", kind: "editor", version: "0.1.0", log: "/l" };
         default:
@@ -220,6 +224,33 @@ describe("ProjectsPage", () => {
     await user.click(screen.getByRole("button", { name: "More actions for Space Game" }));
     await user.click(await screen.findByRole("menuitem", { name: "Stop the server" }));
     expect(calls).toHaveBeenCalledWith("stop_game", { projectId: "space-game", kind: "server" });
+  });
+
+  it("warns before a project goes back to an older engine", async () => {
+    const calls = backend([project("Space Game", { engine: "0.2.0", lastOpenedAt: 5 })]);
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "More actions for Space Game" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Change engine version" }));
+
+    const version = await screen.findByRole("combobox", { name: "Engine version" });
+    await waitFor(() => {
+      expect(version).toHaveTextContent("0.2.0");
+    });
+    expect(screen.queryByText(/which is newer/)).not.toBeInTheDocument();
+    version.focus();
+    await user.keyboard("{Enter}");
+    await user.click(await screen.findByRole("option", { name: "0.1.0" }));
+
+    expect(
+      await screen.findByText(/last opened this project with 0\.2\.0, which is newer/),
+    ).toBeInTheDocument();
+    expect(calls).toHaveBeenCalledWith("is_older_engine", { version: "0.1.0", than: "0.2.0" });
+    await user.click(screen.getByRole("button", { name: "Use this version" }));
+    expect(calls).toHaveBeenCalledWith("set_project_engine", {
+      id: "space-game",
+      version: "0.1.0",
+    });
   });
 
   it("shows why the list could not be read", async () => {
