@@ -147,6 +147,13 @@ pub async fn list_installed(
         .map_err(|e| AppError::Internal(format!("The installed engines could not be listed: {e}.")))
 }
 
+/// Whether the engine `version` is older than `than`; false when one of them is not SemVer.
+#[tauri::command]
+#[must_use]
+pub fn is_older_engine(version: String, than: String) -> bool {
+    install::is_older(&version, &than)
+}
+
 /// Removes an installed version. Refused while it is being installed or while its editor or game runs.
 ///
 /// # Errors

@@ -291,6 +291,15 @@ fn dir_size(dir: &Path) -> u64 {
         .sum()
 }
 
+/// Whether the engine `version` is older than `than`, as SemVer orders them; false when one of them is not SemVer.
+#[must_use]
+pub fn is_older(version: &str, than: &str) -> bool {
+    match (semver::Version::parse(version), semver::Version::parse(than)) {
+        (Ok(version), Ok(than)) => version < than,
+        _ => false,
+    }
+}
+
 /// Reads the installed engine in `dir`.
 ///
 /// # Errors
@@ -708,6 +717,15 @@ pub(crate) mod tests {
         cancel: &AtomicBool,
     ) -> Result<InstalledEngine, AppError> {
         install_from_zip(&setup.plan, zip, sha, expected, cancel, &|_| {})
+    }
+
+    #[test]
+    fn an_older_engine_is_told_as_semver_orders_them() {
+        assert!(is_older("0.1.0-alpha.9", "0.1.0-alpha.10"));
+        assert!(is_older("0.2.2-alpha.1", "0.2.2-alpha.1-nightly.1a2b3c4"));
+        assert!(!is_older("0.2.2", "0.2.2-alpha.1"));
+        assert!(!is_older("0.2.2", "0.2.2"));
+        assert!(!is_older("0.1.0", "mine"));
     }
 
     #[test]

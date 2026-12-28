@@ -81,6 +81,7 @@ pub fn run() {
             commands::install::cancel_install,
             commands::install::running_installs,
             commands::install::list_installed,
+            commands::install::is_older_engine,
             commands::install::uninstall_engine,
             commands::install::set_default_engine,
             commands::install::set_engines_dir,
