@@ -3,6 +3,7 @@
 use semver::Version;
 use serde::Serialize;
 
+use super::contract;
 use super::github::GithubRelease;
 use super::platform::{Platform, parse_zip_name};
 
@@ -108,7 +109,10 @@ fn parse_release(release: &GithubRelease, platform: Option<Platform>) -> Result<
 
     let checksums = release.assets.iter().find(|asset| asset.name == "SHA256SUMS");
     let zip = platform.and_then(|p| release.assets.iter().find(|asset| asset.name == p.zip_name(&version)));
+    // First of all: what is below reads the release as this launcher knows it.
+    let too_new = contract::needs_newer_launcher(contract::of_assets(release.assets.iter().map(|a| a.name.as_str())));
     let (asset, unavailable) = match (platform, zip, checksums) {
+        _ if too_new.is_some() => (None, too_new),
         (None, ..) => (
             None,
             Some("The engine has no build for this kind of computer.".to_owned()),
@@ -235,6 +239,24 @@ mod tests {
         let alpha7 = releases.iter().find(|r| r.version == "0.1.0-alpha.7").unwrap();
         assert!(alpha7.asset.is_none());
         assert!(alpha7.unavailable.as_deref().unwrap().contains("SHA256SUMS"));
+    }
+
+    #[test]
+    fn a_release_of_a_newer_contract_cannot_be_installed_and_says_why() {
+        let with_contract = |number: u32| {
+            let mut releases = fixture("nightly");
+            for release in &mut releases {
+                let mut asset = release.assets[0].clone();
+                asset.name = format!("launcher-contract-{number}.txt");
+                release.assets.push(asset);
+            }
+            parse_releases(&releases, Some(MACOS)).0.remove(0)
+        };
+        assert!(with_contract(contract::SUPPORTED).asset.is_some());
+        let newer = with_contract(contract::SUPPORTED + 1);
+        assert_eq!(newer.version, "0.1.0-alpha.1-nightly.bb09878");
+        assert!(newer.asset.is_none());
+        assert!(newer.unavailable.unwrap().contains("newer launcher"));
     }
 
     #[test]
