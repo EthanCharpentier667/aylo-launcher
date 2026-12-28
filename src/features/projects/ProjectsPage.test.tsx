@@ -226,6 +226,37 @@ describe("ProjectsPage", () => {
     expect(calls).toHaveBeenCalledWith("stop_game", { projectId: "space-game", kind: "server" });
   });
 
+  it("shows the same actions with a right-click on the card as in its menu", async () => {
+    const calls = backend([project("Space Game"), project("Old", { status: "missing_folder" })]);
+    const user = userEvent.setup();
+    renderPage();
+    const names = () => screen.getAllByRole("menuitem").map((item) => item.textContent);
+
+    await user.click(await screen.findByRole("button", { name: "More actions for Space Game" }));
+    await screen.findByRole("menu");
+    const fromButton = names();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
+
+    const rightClick = async (target: Element) => {
+      await user.pointer({ keys: "[MouseRight]", target });
+      await screen.findByRole("menu");
+    };
+    await rightClick(screen.getByRole("heading", { name: "Space Game" }));
+    expect(names()).toEqual(fromButton);
+    await user.click(screen.getByRole("menuitem", { name: "Show in folder" }));
+    expect(calls).toHaveBeenCalledWith("reveal_in_folder", { path: "/games/Space Game" });
+    // Nothing of the right-click reaches the card: the editor stays closed.
+    expect(calls).not.toHaveBeenCalledWith("open_in_editor", expect.anything());
+
+    await rightClick(screen.getByRole("heading", { name: "Old" }));
+    expect(screen.getByRole("menuitem", { name: "Show in folder" })).toHaveAttribute(
+      "data-disabled",
+    );
+  });
+
   it("warns before a project goes back to an older engine", async () => {
     const calls = backend([project("Space Game", { engine: "0.2.0", lastOpenedAt: 5 })]);
     const user = userEvent.setup();
