@@ -5,8 +5,22 @@ not listed here is the engine's private business: never depend on it, never read
 the launcher needs something more, open an issue in the engine repository
 ([EthanCharpentier667/Aylo-Engine](https://github.com/EthanCharpentier667/Aylo-Engine)) and add it here once it ships.
 
-Checked against engine `0.1.0-alpha.1` (December 2026). The engine documents its package in
+Checked against engine `0.2.4-alpha.1` (December 2026). The engine documents its package in
 `docs/release/package.md` and its release workflow in `.github/workflows/release.yml`.
+
+## The contract number
+
+This page describes the contract **1**. The engine raises the number when a launcher that knows only the current one
+could no longer install a version or start it: an asset or a program renamed, a folder moved, an argument changed.
+`SUPPORTED` in `src-tauri/src/catalog/contract.rs` is the highest one this launcher knows; raise it with the code and
+the page that follow the new one.
+
+- From 0.2.4, a release has an asset named `launcher-contract-<number>.txt`. Read the number from the name, before
+  anything else of the release: a version with a higher number is shown unavailable, *This version needs a newer
+  launcher*, and is never downloaded. The content of the file is for people.
+- `manifest.json` has the same number, `launcher_contract`: check it after extracting, before the version is moved into
+  place.
+- A release without the asset and a manifest without the field follow the contract 1.
 
 ## Releases
 
@@ -29,6 +43,7 @@ the real answer of December 2026); update them when the shape changes.
 |---|---|
 | `aylo-engine-<version>-<os>-<arch>.zip` | The engine for one platform. `os` is `linux`, `macos` or `windows`; `arch` is `x86_64` or `arm64`. Today the engine ships `linux-x86_64`, `macos-arm64` and `windows-x86_64` |
 | `aylo-engine-<version>-<os>-<arch>-symbols.zip` | Debug symbols. A user never needs them: ignore them |
+| `launcher-contract-<number>.txt` | Which launchers can install the release (from 0.2.4), see *The contract number* |
 | `SHA256SUMS` | One line per zip, `<sha256>  <file name>`, in the format of `sha256sum` |
 
 Pick the zip of the current OS and CPU. If a release has none for this machine, show it as unavailable, with the
@@ -65,6 +80,7 @@ aylo-engine-<version>-<os>-<arch>/
     "arch": "arm64",
     "toolchain": "clang 22.1.8",
     "library_abi": 2,
+    "launcher_contract": 1,
     "files": [{ "path": "runtime/aylo-runtime", "sha256": "..." }]
   }
   ```
