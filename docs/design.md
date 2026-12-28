@@ -92,7 +92,8 @@ A screen uses these, never raw colours, sizes or radii.
   project's engine. Next to it, **Play** (▶) starts the game without the editor, and becomes
   **Stop** (■) while the game or its server runs. Its `⋯` menu: *Run a player only*, *Run the server only* (*Stop the
   server* while one runs), *Show in folder*, *Change engine version*, *Pin to the
-  top*, *Remove from list*. *Remove from list* asks nothing, since nothing is lost: a toast says the files stay where
+  top*, *Remove from list*. A right-click anywhere on the card opens the same menu at the pointer.
+  *Remove from list* asks nothing, since nothing is lost: a toast says the files stay where
   they are.
 - *Change engine version* lists the installed versions. Picking one older than the version the project was last opened
   with shows a warning in the dialog: the older one may not read what the newer one saved. It can still be picked.
