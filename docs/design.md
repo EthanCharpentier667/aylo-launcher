@@ -94,6 +94,8 @@ A screen uses these, never raw colours, sizes or radii.
   server* while one runs), *Show in folder*, *Change engine version*, *Pin to the
   top*, *Remove from list*. *Remove from list* asks nothing, since nothing is lost: a toast says the files stay where
   they are.
+- *Change engine version* lists the installed versions. Picking one older than the version the project was last opened
+  with shows a warning in the dialog: the older one may not read what the newer one saved. It can still be picked.
 - States:
   - **Missing engine**: a warning badge and *Install 0.1.0* in place of *Open*.
   - **Missing folder**: the card is greyed and offers *Locate…* or *Remove from list*.
@@ -168,6 +170,7 @@ the template). The project is made in a hidden folder and renamed into place: a 
   when to try again. Without any saved list, the screen shows the error in place of the list, with *Retry*.
 - **Channels**: Stable always; Preview while the engine has no stable release, then when enabled in the settings;
   Nightly when enabled. A version without a `SHA256SUMS` file is shown unavailable: its download could not be checked.
+  So is a version packed for a newer launcher (`docs/engine-contract.md`, The contract number), which says to update.
 
 ### Learn
 
