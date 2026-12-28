@@ -54,6 +54,11 @@ export function listInstalled(): Promise<InstalledEngine[]> {
   return call<InstalledEngine[]>("list_installed");
 }
 
+/** Whether the engine `version` is older than `than`, compared as SemVer by the Rust side. */
+export function isOlderEngine(version: string, than: string): Promise<boolean> {
+  return call<boolean>("is_older_engine", { version, than });
+}
+
 /** Refused with `conflict` while the version is being installed or its editor or game runs. */
 export function uninstallEngine(version: string): Promise<void> {
   return call<undefined>("uninstall_engine", { version });

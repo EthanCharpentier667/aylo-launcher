@@ -117,6 +117,8 @@ export const en = {
   "projects.engineDialog.label": "Engine version",
   "projects.engineDialog.none": "Install a version from Installs first.",
   "projects.engineDialog.save": "Use this version",
+  "projects.engineDialog.older":
+    "You last opened this project with {version}, which is newer. An older version may not read what it saved. Copy the project folder first.",
   "projects.failed.title": "{name} could not start",
   "projects.failed.editor": "The editor stopped right after starting, with code {code}.",
   "projects.failed.game": "The game stopped right after starting, with code {code}.",

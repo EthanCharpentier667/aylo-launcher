@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
+import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { t } from "@/i18n";
-import { listInstalled } from "@/lib/install";
+import { isOlderEngine, listInstalled } from "@/lib/install";
 import { setProjectEngine, type ProjectEntry } from "@/lib/projects";
 
 export interface ChangeEngineDialogProps {
@@ -18,6 +19,8 @@ export function ChangeEngineDialog({ project, onClose }: ChangeEngineDialogProps
   const [value, setValue] = useState(project.engine ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** The version picked that is older than the one the project was last opened with. */
+  const [older, setOlder] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -36,6 +39,23 @@ export function ChangeEngineDialog({ project, onClose }: ChangeEngineDialogProps
       active = false;
     };
   }, []);
+
+  const lastEngine = project.lastOpenedAt === null ? null : project.engine;
+  useEffect(() => {
+    if (!lastEngine || !value || value === lastEngine) return;
+    let active = true;
+    isOlderEngine(value, lastEngine).then(
+      (isOlder) => {
+        if (active && isOlder) setOlder(value);
+      },
+      (e: unknown) => {
+        if (active) setError(e instanceof Error ? e.message : String(e));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [value, lastEngine]);
 
   const save = () => {
     setSaving(true);
@@ -81,6 +101,11 @@ export function ChangeEngineDialog({ project, onClose }: ChangeEngineDialogProps
           />
         )}
       </Field>
+      {lastEngine && value !== "" && older === value && (
+        <Banner tone="warning" className="mt-4">
+          {t("projects.engineDialog.older", { version: lastEngine })}
+        </Banner>
+      )}
     </Dialog>
   );
 }
