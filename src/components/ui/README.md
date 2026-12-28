@@ -12,6 +12,7 @@ fonts or radii: the tokens are in `src/styles.css`, the rules in `docs/design.md
 | `Card`, `Badge`, `Progress`, `Skeleton` | Surfaces and status |
 | `Dialog`, `ConfirmDialog` | Modals; focus is trapped and given back; Cancel is focused first in a confirmation |
 | `DropdownMenu`, `Tooltip`, `Tabs` | Radix menus, tooltips and tabs |
+| `ContextMenu` | The menu of a right-click; what it holds is also in a `⋯` menu or a button |
 | `EmptyState`, `Banner` | Empty screens with their action; screen-wide messages (offline, errors) |
 | `ToastProvider`, `useToast` | Results that need no action; 5 s, paused while hovered, three at most |
 | `ProjectCover`, `coverFor` | The generated cover of a project |
